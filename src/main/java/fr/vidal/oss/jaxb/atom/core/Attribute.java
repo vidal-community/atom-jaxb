@@ -9,6 +9,8 @@ public class Attribute {
     private final String name;
     private final String value;
     private final Namespace namespace;
+    // Computed once: extension elements hash their attributes on every set they join.
+    private int hash;
 
     private Attribute(String name, String value, Namespace namespace) {
         this.name = name;
@@ -34,7 +36,12 @@ public class Attribute {
 
     @Override
     public int hashCode() {
-        return Objects.hash(name, value, namespace);
+        int h = hash;
+        if (h == 0) {
+            h = Objects.hash(name, value, namespace);
+            hash = h;
+        }
+        return h;
     }
 
     @Override
