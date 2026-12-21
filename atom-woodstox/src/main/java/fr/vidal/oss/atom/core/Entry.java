@@ -130,7 +130,10 @@ public class Entry {
         Map<QName, String> attributes = new HashMap<>(additionalAttributes.size());
         for (Attribute attribute : additionalAttributes) {
             Namespace namespace = attribute.getNamespace();
-            QName name = new QName(namespace.uri(), attribute.getName(), namespace.prefix());
+            // An unqualified attribute, as JAXB's @XmlAnyAttribute reads it.
+            QName name = namespace == null
+                ? new QName(attribute.getName())
+                : new QName(namespace.uri(), attribute.getName(), namespace.prefix());
             attributes.put(name, attribute.getValue());
         }
         return attributes;

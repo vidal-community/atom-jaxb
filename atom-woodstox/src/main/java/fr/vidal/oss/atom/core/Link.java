@@ -95,5 +95,10 @@ public class Link {
             checkState(href != null, "href is mandatory");
             return new Link(rel, type, href, title);
         }
+
+        // Used by the reader: JAXB reads leniently, so the mandatory check does not apply.
+        Link buildUnchecked() {
+            return new Link(rel, type, href, title);
+        }
     }
 }
