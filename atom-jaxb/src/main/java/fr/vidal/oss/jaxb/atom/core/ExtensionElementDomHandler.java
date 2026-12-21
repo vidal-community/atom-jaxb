@@ -6,6 +6,7 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.transform.dom.DOMResult;
 import org.w3c.dom.DOMImplementation;
+import org.w3c.dom.Document;
 
 // The default W3CDomHandler hands JAXB an empty DOMResult, and the identity
 // transformer then builds a new DocumentBuilder, a whole parser configuration,
@@ -26,6 +27,10 @@ public class ExtensionElementDomHandler extends W3CDomHandler {
 
     @Override
     public DOMResult createUnmarshaller(ValidationEventHandler errorHandler) {
-        return new DOMResult(domImplementation.createDocument(null, null, null));
+        return new DOMResult(newDocument());
+    }
+
+    static Document newDocument() {
+        return domImplementation.createDocument(null, null, null);
     }
 }

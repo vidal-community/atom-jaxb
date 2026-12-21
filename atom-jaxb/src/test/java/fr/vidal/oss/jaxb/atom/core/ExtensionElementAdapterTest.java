@@ -135,7 +135,7 @@ public class ExtensionElementAdapterTest {
     }
 
     @Test
-    public void reuses_document_builder_in_same_thread() throws Exception {
+    public void marshals_successive_elements_in_same_thread() throws Exception {
         for (int i = 0; i < 5; i++) {
             ExtensionElement element = element("element" + i, "value " + i);
             String xml = marshalElement(element);
@@ -146,7 +146,7 @@ public class ExtensionElementAdapterTest {
 
     @Test
     public void concurrent_marshal_and_unmarshal_from_multiple_threads() throws Exception {
-       // This test verifies thread-safety of the ThreadLocal DocumentBuilder
+       // This test verifies thread-safety of the shared DOMImplementation
        // by running marshal/unmarshal operations from 100 concurrent threads
        int numThreads = 100;
        int operationsPerThread = 5;

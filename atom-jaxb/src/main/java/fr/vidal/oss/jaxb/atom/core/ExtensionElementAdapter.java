@@ -1,18 +1,13 @@
 package fr.vidal.oss.jaxb.atom.core;
 
-import static java.lang.String.format;
+import static javax.xml.XMLConstants.XMLNS_ATTRIBUTE;
+import static javax.xml.XMLConstants.XMLNS_ATTRIBUTE_NS_URI;
 
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
-import jakarta.xml.bind.JAXBContext;
-import jakarta.xml.bind.JAXBElement;
-import jakarta.xml.bind.JAXBException;
 import jakarta.xml.bind.annotation.adapters.XmlAdapter;
-import javax.xml.parsers.DocumentBuilder;
-import javax.xml.parsers.DocumentBuilderFactory;
-import javax.xml.parsers.ParserConfigurationException;
+import javax.xml.namespace.QName;
 import org.w3c.dom.Attr;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -23,37 +18,37 @@ import org.w3c.dom.Text;
 
 public class ExtensionElementAdapter extends XmlAdapter<Element, ExtensionElement> {
 
-    private static final Class[] ADAPTED_TYPES = {StructuredElement.class, SimpleElement.class};
-    private static final JAXBContext context;
-    private static final ThreadLocal<DocumentBuilder> getDocumentBuilder = ThreadLocal.withInitial(() -> {
-        try {
-           return DocumentBuilderFactory.newInstance().newDocumentBuilder();
-        } catch (ParserConfigurationException e) {
-            throw new AtomExtensionException("Cannot instantiate DocumentBuilder.", e);
-        }
-    });
-
-    static {
-       try {
-          context = JAXBContext.newInstance(ADAPTED_TYPES);
-       } catch (JAXBException e) {
-           throw new AtomExtensionException("Cannot instantiate JAXBContext for classes : " + Arrays.toString(ADAPTED_TYPES), e);
-       }
-    }
-
+    // Builds the DOM directly: going through a JAXB marshaller cost a new
+    // Marshaller and a DOM per extension element, nested ones included.
     @Override
-    public Element marshal(ExtensionElement extensionElement) throws Exception {
+    public Element marshal(ExtensionElement extensionElement) {
         if (extensionElement == null) {
             return null;
         }
+        return element(ExtensionElementDomHandler.newDocument(), extensionElement);
+    }
 
-        JAXBElement jaxbElement = extensionElement.toJAXBElement();
+    private Element element(Document document, ExtensionElement extensionElement) {
+        QName name = extensionElement.qualifiedName();
+        String uri = name.getNamespaceURI();
+        String prefix = name.getPrefix();
+        Element element = document.createElementNS(
+            uri.isEmpty() ? null : uri,
+            prefix.isEmpty() ? name.getLocalPart() : prefix + ":" + name.getLocalPart()
+        );
 
-        DocumentBuilder documentBuilder = getDocumentBuilder.get();
-        documentBuilder.reset();
-        Document document = documentBuilder.newDocument();
-        context.createMarshaller().marshal(jaxbElement, document);
-        Element element = document.getDocumentElement();
+        if (extensionElement instanceof SimpleElement) {
+            String value = ((SimpleElement) extensionElement).value();
+            if (!value.isEmpty()) {
+                element.appendChild(document.createTextNode(value));
+            }
+        } else {
+            for (ExtensionElement child : ((StructuredElement) extensionElement).getExtensionElements()) {
+                if (child != null) {
+                    element.appendChild(element(document, child));
+                }
+            }
+        }
 
         addAttributes(element, extensionElement);
         return element;
@@ -75,9 +70,14 @@ public class ExtensionElementAdapter extends XmlAdapter<Element, ExtensionElemen
             return;
         }
 
+        if (namespace.prefix() == null && XMLNS_ATTRIBUTE_NS_URI.equals(namespace.uri())) {
+            // #206: a default namespace declaration is read back without prefix. The DOM refuses
+            // null:xmlns except as a rename of an existing xmlns node, which JAXB used to declare.
+            element.setAttributeNS(XMLNS_ATTRIBUTE_NS_URI, XMLNS_ATTRIBUTE, attributeValue);
+        }
         element.setAttributeNS(
             namespace.uri(),
-            format("%s:%s", namespace.prefix(), attributeName),
+            namespace.prefix() + ":" + attributeName,
             attributeValue
         );
     }

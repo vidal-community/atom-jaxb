@@ -1,0 +1,129 @@
+package fr.vidal.oss.jaxb.atom;
+
+import static fr.vidal.oss.jaxb.atom.core.ExtensionElements.simpleElement;
+import static fr.vidal.oss.jaxb.atom.core.ExtensionElements.structuredElement;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import fr.vidal.oss.jaxb.atom.core.AtomJaxb;
+import fr.vidal.oss.jaxb.atom.core.Attribute;
+import fr.vidal.oss.jaxb.atom.core.Entry;
+import fr.vidal.oss.jaxb.atom.core.Feed;
+import fr.vidal.oss.jaxb.atom.core.Link;
+import fr.vidal.oss.jaxb.atom.core.Namespace;
+import jakarta.xml.bind.JAXBContext;
+import jakarta.xml.bind.Marshaller;
+import java.io.StringReader;
+import java.io.StringWriter;
+import java.util.Date;
+import org.junit.Test;
+
+// Pins the exact bytes written for extension elements, prefixes and
+// namespace declarations included, which isXmlEqualTo would let drift.
+public class ExtensionElementWritingTest {
+
+    private static final Namespace A = Namespace.builder("http://a.example/").withPrefix("a").build();
+    private static final Namespace B = Namespace.builder("http://b.example/").withPrefix("b").build();
+
+    @Test
+    public void writes_extension_elements_byte_for_byte() throws Exception {
+        Feed feed = Feed.builder()
+            .withId("id")
+            .addLink(Link.builder("/feed").build())
+            .withTitle("title")
+            .withUpdateDate(new Date(0))
+            .addExtensionElement(simpleElement("plain", "no namespace").build())
+            .addExtensionElement(simpleElement("empty", "").withNamespace(A).build())
+            .addExtensionElement(simpleElement("escaped", "<&>\"'").withNamespace(A)
+                .addAttribute(Attribute.builder("attr", "<&>\"'").build())
+                .build())
+            .addExtensionElement(simpleElement("attributes", "v").withNamespace(A)
+                .addAttribute(Attribute.builder("plain", "p").build())
+                .addAttribute(Attribute.builder("same", "s").withNamespace(A).build())
+                .addAttribute(Attribute.builder("other", "o").withNamespace(B).build())
+                .build())
+            .addExtensionElement(structuredElement("onlyAttribute", Attribute.builder("k", "v").build()).withNamespace(B).build())
+            .addEntry(Entry.builder()
+                .withId("entry")
+                .addLink(Link.builder("/entry").build())
+                .withTitle("entry")
+                .withUpdateDate(new Date(0))
+                .addExtensionElement(structuredElement("tree", simpleElement("leaf", "1").withNamespace(A).build())
+                    .addChild(simpleElement("foreign", "2").withNamespace(B)
+                        .addAttribute(Attribute.builder("x", "y").withNamespace(A).build())
+                        .build())
+                    .addChild(simpleElement("bare", "3").build())
+                    .addChild(structuredElement("branch", simpleElement("deep", "4").withNamespace(A).build())
+                        .withNamespace(A)
+                        .addAttribute(Attribute.builder("level", "2").build())
+                        .build())
+                    .withNamespace(A)
+                    .build())
+                .addExtensionElement(structuredElement("noNamespace", simpleElement("child", "5").build()).build())
+                .build())
+            .build();
+
+        assertThat(marshal(feed)).isEqualTo(EXPECTED);
+    }
+
+    @Test
+    public void writes_back_read_extension_elements_byte_for_byte() throws Exception {
+        JAXBContext context = AtomJaxb.newContext();
+        Feed read = (Feed) context.createUnmarshaller().unmarshal(new StringReader(
+            "<feed xmlns=\"http://www.w3.org/2005/Atom\" xmlns:a=\"http://a.example/\">" +
+                "<id>id</id><title>title</title><updated>1970-01-01T00:00:00Z</updated>" +
+                "<a:tree a:k=\"v\" plain=\"p\"><a:leaf>1</a:leaf><b:leaf xmlns:b=\"http://b.example/\">2</b:leaf></a:tree>" +
+                "</feed>"));
+
+        assertThat(marshal(read)).isEqualTo(EXPECTED_READ);
+    }
+
+    private static String marshal(Feed feed) throws Exception {
+        Marshaller marshaller = AtomJaxb.newContext().createMarshaller();
+        marshaller.setProperty(Marshaller.JAXB_FORMATTED_OUTPUT, true);
+        StringWriter writer = new StringWriter();
+        marshaller.marshal(feed, writer);
+        return writer.toString();
+    }
+
+    private static final String EXPECTED = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n" +
+        "<feed xmlns=\"http://www.w3.org/2005/Atom\">\n" +
+        "    <title>title</title>\n" +
+        "    <link href=\"/feed\"/>\n" +
+        "    <id>id</id>\n" +
+        "    <updated>1970-01-01T00:00:00Z</updated>\n" +
+        "    <plain xmlns=\"\" xmlns:ns2=\"http://www.w3.org/2005/Atom\">no namespace</plain>\n" +
+        "    <a:empty xmlns:a=\"http://a.example/\"/>\n" +
+        "    <a:escaped attr=\"&lt;&amp;&gt;&quot;'\" xmlns:a=\"http://a.example/\">&lt;&amp;&gt;\"'</a:escaped>\n" +
+        "    <a:attributes a:same=\"s\" b:other=\"o\" plain=\"p\" xmlns:a=\"http://a.example/\" xmlns:b=\"http://b.example/\">v</a:attributes>\n" +
+        "    <b:onlyAttribute k=\"v\" xmlns:b=\"http://b.example/\"/>\n" +
+        "    <entry>\n" +
+        "        <title>entry</title>\n" +
+        "        <link href=\"/entry\"/>\n" +
+        "        <id>entry</id>\n" +
+        "        <updated>1970-01-01T00:00:00Z</updated>\n" +
+        "        <content/>\n" +
+        "        <a:tree xmlns:a=\"http://a.example/\">\n" +
+        "            <a:leaf>1</a:leaf>\n" +
+        "            <b:foreign a:x=\"y\" xmlns:b=\"http://b.example/\">2</b:foreign>\n" +
+        "            <bare xmlns=\"\" xmlns:ns3=\"http://www.w3.org/2005/Atom\">3</bare>\n" +
+        "            <a:branch level=\"2\">\n" +
+        "                <a:deep>4</a:deep>\n" +
+        "            </a:branch>\n" +
+        "        </a:tree>\n" +
+        "        <noNamespace xmlns=\"\" xmlns:ns2=\"http://www.w3.org/2005/Atom\">\n" +
+        "            <child>5</child>\n" +
+        "        </noNamespace>\n" +
+        "    </entry>\n" +
+        "</feed>\n";
+
+    private static final String EXPECTED_READ = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n" +
+        "<feed xmlns=\"http://www.w3.org/2005/Atom\">\n" +
+        "    <title>title</title>\n" +
+        "    <id>id</id>\n" +
+        "    <updated>1970-01-01T00:00:00Z</updated>\n" +
+        "    <a:tree a:k=\"v\" null:xmlns=\"http://www.w3.org/2005/Atom\" plain=\"p\" xmlns:a=\"http://a.example/\" xmlns:null=\"http://www.w3.org/2000/xmlns/\">\n" +
+        "        <a:leaf>1</a:leaf>\n" +
+        "        <b:leaf xmlns:b=\"http://b.example/\">2</b:leaf>\n" +
+        "    </a:tree>\n" +
+        "</feed>\n";
+}
