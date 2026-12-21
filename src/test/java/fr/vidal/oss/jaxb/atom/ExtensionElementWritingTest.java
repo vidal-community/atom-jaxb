@@ -62,7 +62,9 @@ public class ExtensionElementWritingTest {
                 .build())
             .build();
 
-        assertThat(marshal(feed)).isEqualTo(EXPECTED);
+        Marshaller marshaller = newMarshaller();
+        assertThat(marshal(marshaller, feed)).isEqualTo(EXPECTED);
+        assertThat(marshal(marshaller, feed)).as("same marshaller, second time").isEqualTo(EXPECTED);
     }
 
     @Test
@@ -107,8 +109,16 @@ public class ExtensionElementWritingTest {
     }
 
     private static String marshal(Feed feed) throws Exception {
+        return marshal(newMarshaller(), feed);
+    }
+
+    private static Marshaller newMarshaller() throws Exception {
         Marshaller marshaller = AtomJaxb.newContext().createMarshaller();
         marshaller.setProperty(Marshaller.JAXB_FORMATTED_OUTPUT, true);
+        return marshaller;
+    }
+
+    private static String marshal(Marshaller marshaller, Feed feed) throws Exception {
         StringWriter writer = new StringWriter();
         marshaller.marshal(feed, writer);
         return writer.toString();
