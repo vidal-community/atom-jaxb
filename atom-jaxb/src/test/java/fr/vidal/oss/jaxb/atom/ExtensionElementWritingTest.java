@@ -159,6 +159,55 @@ public class ExtensionElementWritingTest {
     }
 
     @Test
+    public void writes_simple_element_with_empty_prefix_as_default_namespace() throws Exception {
+        Namespace empty = Namespace.builder("http://empty.example/").withPrefix("").build();
+
+        assertThat(marshal(feedWith(simpleElement("simple", "1").withNamespace(empty).build()))).isEqualTo(FEED_HEAD +
+            "    <simple xmlns=\"http://empty.example/\">1</simple>\n" +
+            "</feed>\n");
+    }
+
+    @Test
+    public void writes_structured_element_without_its_null_child() throws Exception {
+        assertThat(marshal(feedWith(structuredElement("tree", simpleElement("leaf", "1").withNamespace(A).build())
+            .addChild(null)
+            .withNamespace(A)
+            .build()))).isEqualTo(FEED_HEAD +
+            "    <a:tree xmlns:a=\"http://a.example/\">\n" +
+            "        <a:leaf>1</a:leaf>\n" +
+            "    </a:tree>\n" +
+            "</feed>\n");
+    }
+
+    @Test
+    public void writes_attribute_namespace_without_prefix_outside_xmlns() throws Exception {
+        Namespace unprefixed = Namespace.builder("http://unprefixed.example/").build();
+
+        assertThat(marshal(feedWith(simpleElement("simple", "1").withNamespace(A)
+            .addAttribute(Attribute.builder("k", "v").withNamespace(unprefixed).build())
+            .build()))).isEqualTo(FEED_HEAD +
+            "    <a:simple null:k=\"v\" xmlns:a=\"http://a.example/\" xmlns:null=\"http://unprefixed.example/\">1</a:simple>\n" +
+            "</feed>\n");
+    }
+
+    private static Feed feedWith(ExtensionElement element) {
+        return Feed.builder()
+            .withId("id")
+            .addLink(Link.builder("/feed").build())
+            .withTitle("title")
+            .withUpdateDate(new Date(0))
+            .addExtensionElement(element)
+            .build();
+    }
+
+    private static final String FEED_HEAD = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n" +
+        "<feed xmlns=\"http://www.w3.org/2005/Atom\">\n" +
+        "    <title>title</title>\n" +
+        "    <link href=\"/feed\"/>\n" +
+        "    <id>id</id>\n" +
+        "    <updated>1970-01-01T00:00:00Z</updated>\n";
+
+    @Test
     public void writes_back_read_extension_elements_byte_for_byte() throws Exception {
         JAXBContext context = AtomJaxb.newContext();
         Feed read = (Feed) context.createUnmarshaller().unmarshal(new StringReader(

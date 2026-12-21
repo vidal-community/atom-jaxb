@@ -16,6 +16,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.Test;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
 import org.xml.sax.InputSource;
 
 public class ExtensionElementAdapterTest {
@@ -98,6 +100,20 @@ public class ExtensionElementAdapterTest {
 
         assertThat(adapter.unmarshal(adapter.marshal(prefixed))).isEqualTo(prefixed);
         assertThat(adapter.unmarshal(adapter.marshal(bare))).isEqualTo(bare);
+    }
+
+    @Test
+    public void builds_the_elements_of_successive_calls_in_one_document() {
+        ExtensionElementAdapter adapter = new ExtensionElementAdapter();
+        ExtensionElement first = ExtensionElements.simpleElement("first", "1")
+            .addAttribute(Attribute.builder("k", "v").build()).build();
+        ExtensionElement second = ExtensionElements.simpleElement("second", "2")
+            .addAttribute(Attribute.builder("k", "v").build()).build();
+
+        Document firstDocument = ((Element) adapter.marshal(first)).getOwnerDocument();
+        Document secondDocument = ((Element) adapter.marshal(second)).getOwnerDocument();
+
+        assertThat(secondDocument).isSameAs(firstDocument);
     }
 
     @Test
