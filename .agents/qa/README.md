@@ -75,6 +75,9 @@ itself, which is then the first gap the differential triages.
   Atom namespace) and marshals the result back. A body is read by the
   library, never by the server: what came back is what was read, so a
   dropped element or attribute shows in the response.
+- `POST /roundtrip-stax`: the same, read through `AtomJaxb.unmarshal`
+  (`XMLInputFactory` with `SUPPORT_DTD=false`): the same body on both
+  endpoints of one instance compares the two ways of reading.
 
   ```bash
   rt() { curl -s --data-binary @"$1" "${URL:-$CANDIDATE_URL}/roundtrip"; }

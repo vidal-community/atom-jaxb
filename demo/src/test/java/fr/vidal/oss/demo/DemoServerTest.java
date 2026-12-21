@@ -41,6 +41,27 @@ public class DemoServerTest {
     }
 
     @Test
+    public void roundtrip_stax_reads_the_sample_as_roundtrip_does() throws Exception {
+        String sample = send(HttpRequest.newBuilder(uri("/sample")).GET()).body();
+
+        HttpResponse<String> roundtrip = send(HttpRequest.newBuilder(uri("/roundtrip"))
+            .POST(HttpRequest.BodyPublishers.ofString(sample)));
+        HttpResponse<String> stax = send(HttpRequest.newBuilder(uri("/roundtrip-stax"))
+            .POST(HttpRequest.BodyPublishers.ofString(sample)));
+
+        assertThat(stax.statusCode()).isEqualTo(200);
+        assertThat(stax.body()).isEqualTo(roundtrip.body());
+    }
+
+    @Test
+    public void malformed_xml_is_a_client_error_on_roundtrip_stax_too() throws Exception {
+        HttpResponse<String> response = send(HttpRequest.newBuilder(uri("/roundtrip-stax"))
+            .POST(HttpRequest.BodyPublishers.ofString("<feed")));
+
+        assertThat(response.statusCode()).isEqualTo(400);
+    }
+
+    @Test
     public void malformed_xml_is_a_client_error() throws Exception {
         HttpResponse<String> response = send(HttpRequest.newBuilder(uri("/roundtrip"))
             .POST(HttpRequest.BodyPublishers.ofString("<feed")));

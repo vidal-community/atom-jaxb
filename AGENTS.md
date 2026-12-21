@@ -37,6 +37,8 @@ its own: `demo/` serves it over HTTP, so a demo is an API capture.
   - `POST /roundtrip` unmarshals the request body (a feed or an entry) and
     marshals it back: the way to show a change in reading as well as in
     writing.
+  - `POST /roundtrip-stax` does the same, reading through
+    `AtomJaxb.unmarshal` (an `XMLStreamReader` without DTD support).
   - An unreadable body gives 400 with the parser's message, a wrong method 405.
 - Data: none. A feed the PR is about goes in a file under the capture
   directory, sent with `curl --data-binary @feed.xml`.
