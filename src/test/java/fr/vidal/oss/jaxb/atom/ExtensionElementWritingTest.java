@@ -66,6 +66,35 @@ public class ExtensionElementWritingTest {
     }
 
     @Test
+    public void writes_namespace_without_prefix_as_default_namespace() throws Exception {
+        Namespace unprefixed = Namespace.builder("http://unprefixed.example/").build();
+        Feed feed = Feed.builder()
+            .withId("id")
+            .addLink(Link.builder("/feed").build())
+            .withTitle("title")
+            .withUpdateDate(new Date(0))
+            .addExtensionElement(simpleElement("simple", "1").withNamespace(unprefixed).build())
+            .addExtensionElement(structuredElement("tree", simpleElement("leaf", "2").withNamespace(unprefixed).build())
+                .addChild(simpleElement("bare", "3").build())
+                .withNamespace(unprefixed)
+                .build())
+            .build();
+
+        assertThat(marshal(feed)).isEqualTo("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n" +
+            "<feed xmlns=\"http://www.w3.org/2005/Atom\">\n" +
+            "    <title>title</title>\n" +
+            "    <link href=\"/feed\"/>\n" +
+            "    <id>id</id>\n" +
+            "    <updated>1970-01-01T00:00:00Z</updated>\n" +
+            "    <simple xmlns=\"http://unprefixed.example/\">1</simple>\n" +
+            "    <tree xmlns=\"http://unprefixed.example/\">\n" +
+            "        <leaf>2</leaf>\n" +
+            "        <bare xmlns=\"\">3</bare>\n" +
+            "    </tree>\n" +
+            "</feed>\n");
+    }
+
+    @Test
     public void writes_back_read_extension_elements_byte_for_byte() throws Exception {
         JAXBContext context = AtomJaxb.newContext();
         Feed read = (Feed) context.createUnmarshaller().unmarshal(new StringReader(

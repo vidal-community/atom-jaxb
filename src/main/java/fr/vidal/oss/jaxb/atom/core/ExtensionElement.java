@@ -20,6 +20,9 @@ public abstract class ExtensionElement {
 
     QName qualifiedName() {
         Namespace namespace = namespace();
+        if (namespace != null && namespace.prefix() == null) {
+            return new QName(namespace.uri(), tagName());
+        }
         if (namespace != null) {
             return new QName(namespace.uri(), tagName(), namespace.prefix());
         }
