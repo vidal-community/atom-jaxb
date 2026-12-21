@@ -18,6 +18,11 @@ import org.w3c.dom.Text;
 
 public class ExtensionElementAdapter extends XmlAdapter<Element, ExtensionElement> {
 
+    // JAXB creates one adapter per Marshaller, which is used by one thread at a
+    // time, so its elements can share a document: creating one reads a system
+    // property under doPrivileged, which was the top cost of writing a feed.
+    private Document document;
+
     // Builds the DOM directly: going through a JAXB marshaller cost a new
     // Marshaller and a DOM per extension element, nested ones included.
     @Override
@@ -25,7 +30,10 @@ public class ExtensionElementAdapter extends XmlAdapter<Element, ExtensionElemen
         if (extensionElement == null) {
             return null;
         }
-        return element(ExtensionElementDomHandler.newDocument(), extensionElement);
+        if (document == null) {
+            document = ExtensionElementDomHandler.newDocument();
+        }
+        return element(document, extensionElement);
     }
 
     private Element element(Document document, ExtensionElement extensionElement) {
