@@ -23,7 +23,7 @@ public class StructuredElement extends ExtensionElement {
     private String tagName;
     private Collection<Attribute> attributes;
 
-    @XmlAnyElement
+    @XmlAnyElement(ExtensionElementDomHandler.class)
     private Collection<ExtensionElement> extensionElements;
 
     @SuppressWarnings("unused") //jaxb
