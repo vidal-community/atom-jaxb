@@ -206,6 +206,14 @@
     </modules>
 
     <profiles>
+        <!-- Outside the default reactor so that CI and releases never build or publish it.
+             Run release:prepare with -Pdemo, or demo/pom.xml keeps the old parent version. -->
+        <profile>
+            <id>demo</id>
+            <modules>
+                <module>demo</module>
+            </modules>
+        </profile>
         <profile>
             <id>release</id>
             <activation>
