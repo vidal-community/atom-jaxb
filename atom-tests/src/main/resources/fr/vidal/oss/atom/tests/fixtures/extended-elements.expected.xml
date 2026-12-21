@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+    <extension:simple xmlns:extension="http://foo.bar.org/extension/">Text content</extension:simple>
+    <extension:withattribute customAttribute="attribute-value" xmlns:extension="http://foo.bar.org/extension/">Text content</extension:withattribute>
+    <extension:wrapper xmlns:extension="http://foo.bar.org/extension/">
+        <extension:item>
+            <extension:name>Item name</extension:name>
+            <extension:content>Item content</extension:content>
+        </extension:item>
+        <extension:content>Wrapped content</extension:content>
+    </extension:wrapper>
+</feed>

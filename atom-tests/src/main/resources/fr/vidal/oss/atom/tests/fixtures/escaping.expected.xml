@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+    <title>A &amp; B &lt;c&gt;</title>
+    <link rel="self" href="/p?q=a&amp;page=1"/>
+    <id>escaping</id>
+    <x:v xmlns:x="urn:x">&lt;raw&gt; &amp;</x:v>
+    <entry>
+        <id>e</id>
+        <summary>SINTROM 4 mg cp quadriséc</summary>
+        <content/>
+    </entry>
+</feed>

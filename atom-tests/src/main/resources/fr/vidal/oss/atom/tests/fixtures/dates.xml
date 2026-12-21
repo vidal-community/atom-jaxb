@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+    <title>Feed Title</title>
+    <link href="http://example.org/" rel="self"/>
+    <id>feed-id</id>
+    <updated>2023-10-15T14:30:00-05:00</updated>
+    <entry>
+        <title>negative offset</title>
+        <id>entry-negative</id>
+        <published>2023-10-15T10:00:00-08:00</published>
+        <updated>2023-10-15T14:30:00-05:00</updated>
+    </entry>
+    <entry>
+        <title>half hour offset</title>
+        <id>entry-half-hour</id>
+        <published>2023-10-15T10:15:00+05:30</published>
+        <updated>2023-10-15T18:30:00+05:30</updated>
+    </entry>
+    <entry>
+        <title>45 minute offset</title>
+        <id>entry-45-minutes</id>
+        <published>2023-10-15T10:00:00+05:45</published>
+        <updated>2023-10-15T16:45:00+05:45</updated>
+    </entry>
+    <entry>
+        <title>midnight</title>
+        <id>entry-midnight</id>
+        <published>2023-10-14T00:00:00Z</published>
+        <updated>2023-10-15T00:00:00Z</updated>
+    </entry>
+    <entry>
+        <title>end of day</title>
+        <id>entry-end-of-day</id>
+        <published>2023-10-14T23:59:59Z</published>
+        <updated>2023-10-15T23:59:59Z</updated>
+    </entry>
+    <entry>
+        <title>leap day</title>
+        <id>entry-leap-day</id>
+        <published>2020-02-29T00:00:00Z</published>
+        <updated>2020-02-29T12:00:00Z</updated>
+    </entry>
+</feed>

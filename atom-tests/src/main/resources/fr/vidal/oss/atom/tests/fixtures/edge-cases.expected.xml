@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+    <title>t</title>
+    <x:empty xmlns:x="urn:x"/>
+    <x:blank xmlns:x="urn:x">   </x:blank>
+    <x:mixed xmlns:x="urn:x">
+        <x:child>c</x:child>
+    </x:mixed>
+    <x:cdata xmlns:x="urn:x">&lt;raw&gt; &amp; text</x:cdata>
+    <x:commented xmlns:x="urn:x">abc</x:commented>
+    <x:attributes a="3" x:b="2" y:c="4" z="1" xmlns:x="urn:x" xmlns:y="urn:y"/>
+    <x:redeclared xmlns:x="urn:x">
+        <x:same>s</x:same>
+        <x:other xmlns:x="urn:other">
+            <x:inner xmlns:x="urn:x">i</x:inner>
+        </x:other>
+    </x:redeclared>
+    <default xmlns="urn:default" xmlns:x="urn:x">
+        <child>c</child>
+    </default>
+    <x:undeclared xmlns:x="urn:x">u</x:undeclared>
+    <x:outer xmlns="urn:default" xmlns:x="urn:x">
+        <x:inner xmlns="">i</x:inner>
+    </x:outer>
+    <rights xmlns:x="urn:x">unknown atom element</rights>
+    <x:afterEntries xmlns:x="urn:x">last</x:afterEntries>
+    <entry>
+        <author>
+            <name>n</name>
+        </author>
+        <id>e</id>
+        <updated>2023-10-15T14:30:00Z</updated>
+        <content/>
+        <x:before xmlns:x="urn:x">b</x:before>
+        <entry xmlns:x="urn:x">
+            <id>nested</id>
+        </entry>
+        <x:after xmlns:x="urn:x">&lt;escaped&gt;</x:after>
+    </entry>
+</feed>

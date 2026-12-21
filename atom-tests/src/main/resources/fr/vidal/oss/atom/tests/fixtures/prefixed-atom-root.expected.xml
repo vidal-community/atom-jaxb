@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+    <id>feed</id>
+    <f:x xmlns="http://other/" xmlns:f="http://f.example/" xmlns:atom="http://www.w3.org/2005/Atom">
+        <child>v</child>
+    </f:x>
+</feed>

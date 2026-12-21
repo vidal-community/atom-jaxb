@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+    <title>My standard Atom 1.0 feed</title>
+    <subtitle>Or is it?</subtitle>
+    <link href="http://example.org/" rel="self"/>
+    <id>urn:uuid:60a76c80-d399-11d9-b91C-0003939e0af6</id>
+    <author>
+        <name>VIDAL</name>
+    </author>
+    <updated>1986-03-04T01:00:00Z</updated>
+    <entry>
+        <title>Atom is not what you think</title>
+        <link href="http://example.org/2003/12/13/atom03"/>
+        <id>urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a</id>
+        <published>1977-02-05T01:00:00Z</published>
+        <updated>1986-04-01T02:00:00Z</updated>
+        <summary>April's fool!</summary>
+        <content>Entry content</content>
+    </entry>
+</feed>
