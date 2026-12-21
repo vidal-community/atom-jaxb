@@ -38,6 +38,7 @@ public class StructuredElement extends ExtensionElement {
     }
 
     @Override
+    @Deprecated(forRemoval = true)
     public JAXBElement toJAXBElement() {
         return new JAXBElement<>(qualifiedName(), StructuredElement.class, this);
     }
