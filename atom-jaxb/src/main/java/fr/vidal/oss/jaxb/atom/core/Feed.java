@@ -30,7 +30,7 @@ public class Feed {
     private final Author author;
     @XmlElement(name = "contributor")
     private final Collection<Contributor> contributors;
-    @XmlAnyElement
+    @XmlAnyElement(ExtensionElementDomHandler.class)
     private final Collection<ExtensionElement> extensionElements;
     @XmlElement(name = "entry")
     private final Collection<Entry> entries;
