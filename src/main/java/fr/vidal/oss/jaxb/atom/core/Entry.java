@@ -37,7 +37,7 @@ public class Entry {
     private final Contents contents;
     @XmlElement(name = "link", required = true)
     private final Collection<Link> links;
-    @XmlAnyElement
+    @XmlAnyElement(ExtensionElementDomHandler.class)
     private final Collection<ExtensionElement> extensionElements;
     @XmlAnyAttribute
     private final Map<QName, String> additionalAttributes;
