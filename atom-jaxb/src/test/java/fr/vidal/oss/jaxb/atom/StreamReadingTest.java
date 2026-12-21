@@ -121,6 +121,25 @@ public class StreamReadingTest {
         assertThat(read).hasToString(jaxb(ExtensionElementReadingTest.XML).toString());
     }
 
+    @Test
+    public void drops_an_extension_holding_an_empty_nested_element_as_jaxb_does() throws Exception {
+        String head = "<feed xmlns=\"http://www.w3.org/2005/Atom\" xmlns:x=\"urn:x\">";
+        String[] bodies = {
+            head + "<x:w><x:c/></x:w><x:ok>1</x:ok></feed>",
+            head + "<x:w><x:c></x:c></x:w><x:ok>1</x:ok></feed>",
+            head + "<x:w a=\"b\"><x:c/></x:w><x:ok>1</x:ok></feed>",
+            head + "<x:w><x:c><!-- c --></x:c></x:w><x:ok>1</x:ok></feed>",
+            head + "<x:w><x:c xmlns:x=\"urn:x\"/></x:w><x:ok>1</x:ok></feed>",
+            head + "<x:w><feed><x:c/></feed></x:w><x:ok>1</x:ok></feed>",
+            head + "<entry><x:w><x:c/></x:w><x:ok>1</x:ok></entry><x:ok>1</x:ok></feed>",
+        };
+        for (String xml : bodies) {
+            Feed feed = assertSameAsJaxb(xml);
+
+            assertThat(feed.getExtensionElements()).as(xml).hasSize(1);
+        }
+    }
+
     // toString lists every field and keeps the order attributes were read in.
     private Feed assertSameAsJaxb(String xml) throws Exception {
         Feed read = (Feed) AtomJaxb.unmarshal(context, factory.createXMLStreamReader(new StringReader(xml)));
