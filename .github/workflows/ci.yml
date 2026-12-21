@@ -3,7 +3,24 @@ name: CI
 on: [push]
 
 jobs:
+  java8:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          # 11 last: it is the default, Maven runs on it, tests fork on 8
+          java-version: |
+            8
+            11
+          distribution: 'temurin'
+          cache: 'maven'
+      - name: Test atom-woodstox on Java 8
+        run: ./mvnw -pl atom-tests,atom-woodstox -am verify --no-transfer-progress -Djvm=$JAVA_HOME_8_X64/bin/java
   build:
+    # Publishing on master must wait for the Java 8 tests too
+    needs: java8
     runs-on: ubuntu-latest
 
     steps:
