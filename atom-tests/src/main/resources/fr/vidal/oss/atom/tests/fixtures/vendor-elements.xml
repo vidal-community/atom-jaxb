@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+    <link
+        href="/rest/api/products?q=sintrom&amp;start-page=1&amp;page-size=25"
+        rel="self" type="application/atom+xml"/>
+    <dc:date df:format="yyyy-MM-dd'T'HH:mm:ss'Z'"
+             xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:df="http://date-formats.com">2012-02-16T01:00:00Z</dc:date>
+    <opensearch:itemsPerPage xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/">25</opensearch:itemsPerPage>
+    <entry>
+        <title>SINTROM 4 mg cp quadriséc</title>
+        <link href="/rest/api/product/15070" rel="alternate" type="application/atom+xml"/>
+        <link href="/rest/api/product/15070/packages" rel="related"
+            title="PACKAGES" type="application/atom+xml"/>
+        <link href="/rest/api/product/15070/documents" rel="related"
+            title="DOCUMENTS" type="application/atom+xml"/>
+        <link href="/rest/api/product/15070/documents/opt" rel="related"
+            title="OPT_DOCUMENT" type="application/atom+xml"/>
+        <category term="PRODUCT"/>
+        <author>
+            <name>VIDAL</name>
+        </author>
+        <id>vidal://product/15070</id>
+        <summary type="text">SINTROM 4 mg cp quadriséc</summary>
+        <vidal:id xmlns:vidal="http://api.vidal.net/-/spec/vidal-api/1.0/">15070</vidal:id>
+        <vidal:galenicForm xmlns:vidal="http://api.vidal.net/-/spec/vidal-api/1.0/" vidalId="476">solution injectable</vidal:galenicForm>
+    </entry>
+    <entry>
+        <id>vidal://product/42</id>
+    </entry>
+</feed>

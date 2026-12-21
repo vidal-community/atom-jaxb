@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+    <id>feed</id>
+    <f:simple xmlns:f="http://example.org/feed-level/">feed value</f:simple>
+    <f:tree f:kind="nested" plain="yes" xmlns:f="http://example.org/feed-level/">
+        <f:level1>
+            <f:level2>
+                <f:leaf>deep</f:leaf>
+            </f:level2>
+            <f:sibling>s</f:sibling>
+        </f:level1>
+    </f:tree>
+    <e:own e:qualified="q" unqualified="u" xmlns:e="http://example.org/element-level/" xmlns:f="http://example.org/feed-level/">own value</e:own>
+    <entry>
+        <id>entry-1</id>
+        <content/>
+        <n:simple n:attr="a" xmlns:f="http://example.org/feed-level/" xmlns:n="http://example.org/entry-level/">entry value</n:simple>
+        <n:tree xmlns:f="http://example.org/feed-level/" xmlns:n="http://example.org/entry-level/">
+            <n:branch plain="p">
+                <f:leaf>mixed prefixes</f:leaf>
+            </n:branch>
+        </n:tree>
+        <f:fromFeed xmlns:f="http://example.org/feed-level/" xmlns:n="http://example.org/entry-level/">inherited prefix</f:fromFeed>
+        <e:own xmlns:e="http://example.org/element-level/" xmlns:f="http://example.org/feed-level/" xmlns:n="http://example.org/entry-level/">element level</e:own>
+    </entry>
+    <entry>
+        <id>entry-2</id>
+        <content/>
+        <f:shadowed xmlns:f="http://example.org/shadow/">redeclared prefix</f:shadowed>
+    </entry>
+</feed>

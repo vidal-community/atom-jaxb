@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+    <title>Search Products - Query :sintrom</title>
+    <link
+        href="/rest/api/products?q=sintrom&amp;amp;start-page=1&amp;amp;page-size=25"
+        rel="self" type="application/atom+xml"/>
+    <id>Heidi</id>
+    <updated>2012-02-16T01:00:00Z</updated>
+    <entry vidal:type="PRODUCT,PACK" xmlns:vidal="http://api.vidal.net/-/spec/vidal-api/1.0/">
+        <title>SINTROM 4 mg cp quadriséc</title>
+        <link href="/rest/api/product/15070" rel="alternate" type="application/atom+xml"/>
+        <category term="PRODUCT"/>
+        <category term="PACK"/>
+        <author>
+            <name>VIDAL</name>
+        </author>
+        <id>vidal://product/15070</id>
+        <updated>2012-02-16T01:00:00Z</updated>
+        <summary type="text">SINTROM 4 mg cp quadriséc</summary>
+        <content/>
+        <vidal:id>15070</vidal:id>
+    </entry>
+</feed>

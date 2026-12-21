@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+    <title>t</title>
+    <id>bad-date</id>
+    <updated>2020-01-01T00:00:00+01:00</updated>
+    <updated>not a date</updated>
+    <entry>
+        <id>e</id>
+        <published>2023-13-45T99:00:00Z</published>
+        <updated>+999999999-12-31T23:59:59Z</updated>
+    </entry>
+</feed>

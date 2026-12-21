@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<entry xmlns="http://www.w3.org/2005/Atom">
+    <title type="xhtml">A<div xmlns="http://www.w3.org/1999/xhtml">B<b>C</b></div>D</title>
+    <id>text-with-children</id>
+    <author><name>N<x>y</x>M</name></author>
+    <summary type="xhtml">s<div xmlns="http://www.w3.org/1999/xhtml">t</div>u</summary>
+    <content type="xhtml">a<div xmlns="http://www.w3.org/1999/xhtml">b</div>c</content>
+</entry>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+    <title>ft</title>
+    <subtitle>fs</subtitle>
+    <link rel="self" href="http://example.com/feed"/>
+    <id>fid</id>
+    <author>
+        <name>fa</name>
+    </author>
+    <contributor>
+        <name>fc</name>
+    </contributor>
+    <updated>2023-10-15T14:30:00Z</updated>
+    <x:onFeed xmlns:x="urn:x">f</x:onFeed>
+    <entry>
+        <title>et</title>
+        <link rel="alternate" href="http://example.com/entry"/>
+        <category term="ec"/>
+        <author>
+            <name>ea</name>
+        </author>
+        <contributor>
+            <name>ecn</name>
+        </contributor>
+        <id>eid</id>
+        <published>2023-10-14T10:00:00Z</published>
+        <updated>2023-10-15T09:00:00Z</updated>
+        <summary type="text">es</summary>
+        <content type="text">body</content>
+        <x:onEntry xmlns:x="urn:x">e</x:onEntry>
+    </entry>
+</feed>
