@@ -1,0 +1,78 @@
+package fr.vidal.oss.demo;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+
+public class DemoServerTest {
+
+    private final HttpClient client = HttpClient.newHttpClient();
+    private DemoServer server;
+
+    @Before
+    public void start() throws Exception {
+        server = new DemoServer(0);
+        server.start();
+    }
+
+    @After
+    public void stop() {
+        server.stop();
+    }
+
+    @Test
+    public void roundtrip_reads_and_writes_the_sample_back() throws Exception {
+        HttpResponse<String> sample = send(HttpRequest.newBuilder(uri("/sample")).GET());
+
+        HttpResponse<String> roundtrip = send(HttpRequest.newBuilder(uri("/roundtrip"))
+            .POST(HttpRequest.BodyPublishers.ofString(sample.body())));
+
+        assertThat(sample.statusCode()).isEqualTo(200);
+        assertThat(sample.body()).contains("<vidal:dose>4.0</vidal:dose>");
+        assertThat(roundtrip.statusCode()).isEqualTo(200);
+        // not isEqualTo(sample) until #206: read extension elements are written back with a null:xmlns attribute
+        assertThat(roundtrip.body()).contains("<vidal:dose>4.0</vidal:dose>");
+    }
+
+    @Test
+    public void malformed_xml_is_a_client_error() throws Exception {
+        HttpResponse<String> response = send(HttpRequest.newBuilder(uri("/roundtrip"))
+            .POST(HttpRequest.BodyPublishers.ofString("<feed")));
+
+        assertThat(response.statusCode()).isEqualTo(400);
+    }
+
+    @Test
+    public void deeply_nested_xml_is_a_server_error() throws Exception {
+        String body = "<feed xmlns=\"http://www.w3.org/2005/Atom\">"
+            + "<x:a xmlns:x=\"urn:x\">".repeat(20_000) + "</x:a>".repeat(20_000) + "</feed>";
+
+        HttpResponse<String> response = send(HttpRequest.newBuilder(uri("/roundtrip"))
+            .POST(HttpRequest.BodyPublishers.ofString(body)));
+
+        assertThat(response.statusCode()).isEqualTo(500);
+    }
+
+    @Test
+    public void wrong_method_names_the_allowed_one() throws Exception {
+        HttpResponse<String> response = send(HttpRequest.newBuilder(uri("/sample"))
+            .POST(HttpRequest.BodyPublishers.noBody()));
+
+        assertThat(response.statusCode()).isEqualTo(405);
+        assertThat(response.headers().firstValue("Allow")).hasValue("GET");
+    }
+
+    private HttpResponse<String> send(HttpRequest.Builder request) throws Exception {
+        return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private URI uri(String path) {
+        return URI.create("http://localhost:" + server.port() + path);
+    }
+}
