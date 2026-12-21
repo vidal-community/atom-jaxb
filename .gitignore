@@ -1,4 +1,7 @@
 target
 *.iml
-.idea
 .java-version
+
+# Project icon shown by JetBrains IDEs
+.idea/*
+!.idea/icon.svg
