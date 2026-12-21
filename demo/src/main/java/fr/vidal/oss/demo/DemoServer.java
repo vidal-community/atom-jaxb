@@ -25,11 +25,14 @@ import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.util.Date;
+import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLStreamException;
 
 /**
  * Exposes the library over HTTP on localhost so that a PR can be demoed and
  * compared with its base: GET /sample marshals a fixed feed, POST /roundtrip
- * unmarshals the body and marshals it back.
+ * unmarshals the body with an Unmarshaller and marshals it back, POST
+ * /roundtrip-stax does the same through AtomJaxb.unmarshal.
  */
 public class DemoServer {
 
@@ -38,13 +41,17 @@ public class DemoServer {
 
     private final JAXBContext context;
     private final HttpServer server;
+    private final XMLInputFactory factory = XMLInputFactory.newInstance();
 
     public DemoServer(int port) throws IOException, JAXBException {
         context = AtomJaxb.newContext();
+        // as the README tells AtomJaxb.unmarshal callers to do
+        factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
         // localhost only: QA sends hostile XML to this server
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 0);
         server.createContext("/sample", exchange -> handle(exchange, "GET", () -> marshal(sampleFeed())));
         server.createContext("/roundtrip", exchange -> handle(exchange, "POST", () -> roundtrip(exchange.getRequestBody())));
+        server.createContext("/roundtrip-stax", exchange -> handle(exchange, "POST", () -> roundtripStax(exchange.getRequestBody())));
     }
 
     public static void main(String[] args) throws Exception {
@@ -67,6 +74,14 @@ public class DemoServer {
 
     private byte[] roundtrip(InputStream body) throws JAXBException {
         return marshal(context.createUnmarshaller().unmarshal(body));
+    }
+
+    private byte[] roundtripStax(InputStream body) throws JAXBException {
+        try {
+            return marshal(AtomJaxb.unmarshal(context, factory.createXMLStreamReader(body)));
+        } catch (XMLStreamException e) {
+            throw new JAXBException(e);
+        }
     }
 
     private byte[] marshal(Object atom) throws JAXBException {
