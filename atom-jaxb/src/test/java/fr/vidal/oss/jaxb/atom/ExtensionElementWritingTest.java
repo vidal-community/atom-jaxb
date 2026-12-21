@@ -3,6 +3,7 @@ package fr.vidal.oss.jaxb.atom;
 import static fr.vidal.oss.jaxb.atom.core.ExtensionElements.simpleElement;
 import static fr.vidal.oss.jaxb.atom.core.ExtensionElements.structuredElement;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import fr.vidal.oss.jaxb.atom.core.AtomJaxb;
 import fr.vidal.oss.jaxb.atom.core.Attribute;
@@ -13,6 +14,7 @@ import fr.vidal.oss.jaxb.atom.core.Link;
 import fr.vidal.oss.jaxb.atom.core.Namespace;
 import jakarta.xml.bind.JAXBContext;
 import jakarta.xml.bind.JAXBElement;
+import jakarta.xml.bind.MarshalException;
 import jakarta.xml.bind.Marshaller;
 import java.io.StringReader;
 import java.io.StringWriter;
@@ -21,6 +23,7 @@ import java.util.Collections;
 import java.util.Date;
 import javax.xml.namespace.QName;
 import org.junit.Test;
+import org.w3c.dom.DOMException;
 
 // Pins the exact bytes written for extension elements, prefixes and
 // namespace declarations included, which isXmlEqualTo would let drift.
@@ -188,6 +191,19 @@ public class ExtensionElementWritingTest {
             .build()))).isEqualTo(FEED_HEAD +
             "    <a:simple null:k=\"v\" xmlns:a=\"http://a.example/\" xmlns:null=\"http://unprefixed.example/\">1</a:simple>\n" +
             "</feed>\n");
+    }
+
+    @Test
+    public void refuses_xmlns_namespace_attribute_not_named_xmlns() throws Exception {
+        Namespace xmlns = Namespace.builder("http://www.w3.org/2000/xmlns/").build();
+        Feed feed = feedWith(structuredElement("tree", simpleElement("leaf", "1").build())
+            .withNamespace(A)
+            .addAttribute(Attribute.builder("foo", "http://x/").withNamespace(xmlns).build())
+            .build());
+
+        assertThatThrownBy(() -> marshal(feed))
+            .isInstanceOf(MarshalException.class)
+            .hasRootCauseInstanceOf(DOMException.class);
     }
 
     private static Feed feedWith(ExtensionElement element) {
