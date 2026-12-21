@@ -201,6 +201,34 @@ public class ExtensionElementReadingTest {
             "</feed>");
     }
 
+    @Test
+    public void writes_back_a_read_default_namespace_that_is_not_in_scope() throws Exception {
+        String written = writeBack("<feed xmlns=\"http://www.w3.org/2005/Atom\"><id>feed</id>" +
+            "<ext xmlns=\"http://other/\"><b>x</b></ext></feed>");
+
+        assertThat(written).isXmlEqualTo("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+            "<feed xmlns=\"http://www.w3.org/2005/Atom\"><id>feed</id>" +
+            "<ext xmlns=\"http://other/\"><b>x</b></ext></feed>");
+    }
+
+    @Test
+    public void keeps_a_non_atom_default_namespace_under_a_prefixed_atom_root() throws Exception {
+        String written = writeBack("<atom:feed xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns=\"http://other/\">" +
+            "<atom:id>feed</atom:id><f:x xmlns:f=\"http://f.example/\"><child>v</child></f:x></atom:feed>");
+
+        assertThat(written).isXmlEqualTo("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+            "<feed xmlns=\"http://www.w3.org/2005/Atom\"><id>feed</id>" +
+            "<f:x xmlns=\"http://other/\" xmlns:f=\"http://f.example/\" xmlns:atom=\"http://www.w3.org/2005/Atom\"><child>v</child></f:x></feed>");
+    }
+
+    private String writeBack(String xml) throws JAXBException {
+        Marshaller marshaller = context.createMarshaller();
+        marshaller.setProperty(Marshaller.JAXB_ENCODING, "UTF-8");
+        StringWriter writer = new StringWriter();
+        marshaller.marshal(context.createUnmarshaller().unmarshal(new InputSource(new StringReader(xml))), writer);
+        return writer.toString();
+    }
+
     private Feed read() throws JAXBException {
         return (Feed) context.createUnmarshaller().unmarshal(new InputSource(new StringReader(XML)));
     }
