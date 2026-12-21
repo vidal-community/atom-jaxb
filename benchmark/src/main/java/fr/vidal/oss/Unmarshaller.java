@@ -17,6 +17,8 @@ import jakarta.xml.bind.JAXBException;
 import java.io.StringReader;
 import java.io.StringWriter;
 import java.util.Date;
+import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLStreamException;
 import org.openjdk.jmh.annotations.Benchmark;
 import org.openjdk.jmh.annotations.Scope;
 import org.openjdk.jmh.annotations.Setup;
@@ -32,10 +34,13 @@ public class Unmarshaller {
 
     String xml;
     JAXBContext jc;
+    XMLInputFactory factory;
 
     @Setup
     public void prepare() throws Exception {
         jc = AtomJaxb.newContext();
+        factory = XMLInputFactory.newInstance();
+        factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
 
         Feed.Builder feed = Feed.builder()
             .withId("Heidi")
@@ -68,6 +73,11 @@ public class Unmarshaller {
     @Benchmark
     public Feed testUnmarshallingFeed() throws JAXBException {
         return (Feed) jc.createUnmarshaller().unmarshal(new InputSource(new StringReader(xml)));
+    }
+
+    @Benchmark
+    public Feed testStreamingFeed() throws JAXBException, XMLStreamException {
+        return (Feed) AtomJaxb.unmarshal(jc, factory.createXMLStreamReader(new StringReader(xml)));
     }
 
     private static ExtensionElement simple(String name, String value) {

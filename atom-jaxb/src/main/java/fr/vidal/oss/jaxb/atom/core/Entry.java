@@ -110,6 +110,10 @@ public class Entry {
         return unmodifiableCollection(extensionElements);
     }
 
+    void addExtensionElements(Collection<ExtensionElement> read) {
+        extensionElements.addAll(read);
+    }
+
     public Map<QName, String> getAdditionalAttributes() {
         return additionalAttributes;
     }
