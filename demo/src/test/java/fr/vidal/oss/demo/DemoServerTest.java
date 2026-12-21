@@ -36,8 +36,7 @@ public class DemoServerTest {
         assertThat(sample.statusCode()).isEqualTo(200);
         assertThat(sample.body()).contains("<vidal:dose>4.0</vidal:dose>");
         assertThat(roundtrip.statusCode()).isEqualTo(200);
-        // not isEqualTo(sample) until #206: read extension elements are written back with a null:xmlns attribute
-        assertThat(roundtrip.body()).contains("<vidal:dose>4.0</vidal:dose>");
+        assertThat(roundtrip.body()).isXmlEqualTo(sample.body());
     }
 
     @Test

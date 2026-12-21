@@ -148,12 +148,14 @@ who reads it.
   worktree, list `pom.xml` in `$QA_DIR/patched`, and say so in the report.
 - A PR that changes a builder `DemoServer` uses breaks the demo's build on
   one side: fix it in the QA worktree only, listed in `$QA_DIR/patched`.
-- A roundtrip is not the identity today: unmarshalled extension elements
-  gain `xmlns:null="http://www.w3.org/2000/xmlns/" null:xmlns="http://www.w3.org/2005/Atom"`
-  (#206). Present on both sides, it is no
-  gap; a PR that removes it is.
+- A roundtrip is not the identity: the namespace declarations in scope
+  of an unmarshalled extension element are written back on it, so
+  `xmlns:f` moves from `<feed>` to each element. Present on both sides,
+  it is no gap. Before #206 they also gained
+  `xmlns:null="http://www.w3.org/2000/xmlns/" null:xmlns="http://www.w3.org/2005/Atom"`:
+  a base older than its fix shows it, which is no gap of the candidate.
 - `/roundtrip` writes a simple extension element as a `JAXBElement`
   (no attribute, prefixed non-Atom namespace) only under a prefixed Atom
   root (`<atom:feed xmlns:atom="http://www.w3.org/2005/Atom">`): under a
-  default Atom root, read elements carry the #206 attribute and are
-  written as DOM (PR #210).
+  default Atom root, read elements carry the default namespace
+  declaration as an attribute and are written as DOM (PR #210).

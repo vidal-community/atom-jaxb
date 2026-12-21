@@ -167,13 +167,12 @@ public class ExtensionElementReadingTest {
         StringWriter writer = new StringWriter();
         marshaller.marshal(read(), writer);
 
-        // Pins the output of the default W3CDomHandler, defects included: the
-        // xmlns declaration read with a null prefix is written back as null:xmlns.
+        // The default namespace declaration, read as an attribute, is already in scope on feed.
         assertThat(writer.toString()).isXmlEqualTo("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n" +
             "<feed xmlns=\"http://www.w3.org/2005/Atom\">\n" +
             "    <id>feed</id>\n" +
-            "    <f:simple null:xmlns=\"http://www.w3.org/2005/Atom\" xmlns:null=\"http://www.w3.org/2000/xmlns/\" xmlns:f=\"" + FEED_URI + "\">feed value</f:simple>\n" +
-            "    <f:tree f:kind=\"nested\" null:xmlns=\"http://www.w3.org/2005/Atom\" plain=\"yes\" xmlns:null=\"http://www.w3.org/2000/xmlns/\" xmlns:f=\"" + FEED_URI + "\">\n" +
+            "    <f:simple xmlns:f=\"" + FEED_URI + "\">feed value</f:simple>\n" +
+            "    <f:tree f:kind=\"nested\" plain=\"yes\" xmlns:f=\"" + FEED_URI + "\">\n" +
             "        <f:level1>\n" +
             "            <f:level2>\n" +
             "                <f:leaf>deep</f:leaf>\n" +
@@ -181,23 +180,23 @@ public class ExtensionElementReadingTest {
             "            <f:sibling>s</f:sibling>\n" +
             "        </f:level1>\n" +
             "    </f:tree>\n" +
-            "    <e:own e:qualified=\"q\" null:xmlns=\"http://www.w3.org/2005/Atom\" unqualified=\"u\" xmlns:null=\"http://www.w3.org/2000/xmlns/\" xmlns:e=\"" + ELEMENT_URI + "\" xmlns:f=\"" + FEED_URI + "\">own value</e:own>\n" +
+            "    <e:own e:qualified=\"q\" unqualified=\"u\" xmlns:e=\"" + ELEMENT_URI + "\" xmlns:f=\"" + FEED_URI + "\">own value</e:own>\n" +
             "    <entry>\n" +
             "        <id>entry-1</id>\n" +
             "        <content/>\n" +
-            "        <n:simple n:attr=\"a\" null:xmlns=\"http://www.w3.org/2005/Atom\" xmlns:null=\"http://www.w3.org/2000/xmlns/\" xmlns:f=\"" + FEED_URI + "\" xmlns:n=\"" + ENTRY_URI + "\">entry value</n:simple>\n" +
-            "        <n:tree null:xmlns=\"http://www.w3.org/2005/Atom\" xmlns:null=\"http://www.w3.org/2000/xmlns/\" xmlns:f=\"" + FEED_URI + "\" xmlns:n=\"" + ENTRY_URI + "\">\n" +
+            "        <n:simple n:attr=\"a\" xmlns:f=\"" + FEED_URI + "\" xmlns:n=\"" + ENTRY_URI + "\">entry value</n:simple>\n" +
+            "        <n:tree xmlns:f=\"" + FEED_URI + "\" xmlns:n=\"" + ENTRY_URI + "\">\n" +
             "            <n:branch plain=\"p\">\n" +
             "                <f:leaf>mixed prefixes</f:leaf>\n" +
             "            </n:branch>\n" +
             "        </n:tree>\n" +
-            "        <f:fromFeed null:xmlns=\"http://www.w3.org/2005/Atom\" xmlns:null=\"http://www.w3.org/2000/xmlns/\" xmlns:f=\"" + FEED_URI + "\" xmlns:n=\"" + ENTRY_URI + "\">inherited prefix</f:fromFeed>\n" +
-            "        <e:own null:xmlns=\"http://www.w3.org/2005/Atom\" xmlns:null=\"http://www.w3.org/2000/xmlns/\" xmlns:e=\"" + ELEMENT_URI + "\" xmlns:f=\"" + FEED_URI + "\" xmlns:n=\"" + ENTRY_URI + "\">element level</e:own>\n" +
+            "        <f:fromFeed xmlns:f=\"" + FEED_URI + "\" xmlns:n=\"" + ENTRY_URI + "\">inherited prefix</f:fromFeed>\n" +
+            "        <e:own xmlns:e=\"" + ELEMENT_URI + "\" xmlns:f=\"" + FEED_URI + "\" xmlns:n=\"" + ENTRY_URI + "\">element level</e:own>\n" +
             "    </entry>\n" +
             "    <entry>\n" +
             "        <id>entry-2</id>\n" +
             "        <content/>\n" +
-            "        <f:shadowed null:xmlns=\"http://www.w3.org/2005/Atom\" xmlns:null=\"http://www.w3.org/2000/xmlns/\" xmlns:f=\"" + SHADOW_URI + "\">redeclared prefix</f:shadowed>\n" +
+            "        <f:shadowed xmlns:f=\"" + SHADOW_URI + "\">redeclared prefix</f:shadowed>\n" +
             "    </entry>\n" +
             "</feed>");
     }

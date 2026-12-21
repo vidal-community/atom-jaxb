@@ -114,9 +114,10 @@ public class ExtensionElementAdapter extends XmlAdapter<Object, ExtensionElement
         }
 
         if (namespace.prefix() == null && XMLNS_ATTRIBUTE_NS_URI.equals(namespace.uri())) {
-            // #206: a default namespace declaration is read back without prefix. The DOM refuses
-            // null:xmlns except as a rename of an existing xmlns node, which JAXB used to declare.
+            // A default namespace declaration is read as an attribute without prefix: it is
+            // written back as xmlns, not prefix:name, which gave null:xmlns.
             element.setAttributeNS(XMLNS_ATTRIBUTE_NS_URI, XMLNS_ATTRIBUTE, attributeValue);
+            return;
         }
         element.setAttributeNS(
             namespace.uri(),
