@@ -2,6 +2,7 @@ package fr.vidal.oss.jaxb.atom;
 
 import fr.vidal.oss.jaxb.atom.core.AtomJaxb;
 import fr.vidal.oss.jaxb.atom.core.Entry;
+import fr.vidal.oss.jaxb.atom.core.ExtensionElement;
 import fr.vidal.oss.jaxb.atom.core.Feed;
 
 import static java.util.TimeZone.getTimeZone;
@@ -56,6 +57,18 @@ public class StreamReadingTest {
     private static final String ENTRY = "<entry xmlns=\"http://www.w3.org/2005/Atom\" xmlns:x=\"urn:x\">" +
         "<id>root</id><x:value a=\"b\">v</x:value></entry>";
 
+    //language=XML
+    private static final String EVERY_MAPPED_CHILD = "<feed xmlns=\"http://www.w3.org/2005/Atom\" xmlns:x=\"urn:x\">" +
+        "<title>ft</title><subtitle>fs</subtitle><id>fid</id><updated>2023-10-15T14:30:00Z</updated>" +
+        "<link href=\"http://example.com/feed\" rel=\"self\"/>" +
+        "<author><name>fa</name></author><contributor><name>fc</name></contributor>" +
+        "<x:onFeed>f</x:onFeed>" +
+        "<entry><title>et</title><summary type=\"text\">es</summary><category term=\"ec\"/>" +
+        "<id>eid</id><published>2023-10-14T10:00:00Z</published><updated>2023-10-15T09:00:00Z</updated>" +
+        "<author><name>ea</name></author><contributor><name>ecn</name></contributor>" +
+        "<content type=\"text\">body</content><link href=\"http://example.com/entry\" rel=\"alternate\"/>" +
+        "<x:onEntry>e</x:onEntry></entry></feed>";
+
     private JAXBContext context;
     private XMLInputFactory factory;
 
@@ -78,6 +91,15 @@ public class StreamReadingTest {
 
         assertThat(feed.getExtensionElements()).hasSize(12);
         assertThat(feed.getEntries()).singleElement().satisfies(entry -> assertThat(entry.getExtensionElements()).hasSize(3));
+    }
+
+    @Test
+    public void reads_no_mapped_child_as_an_extension() throws Exception {
+        Feed feed = assertSameAsJaxb(EVERY_MAPPED_CHILD);
+
+        assertThat(feed.getExtensionElements()).extracting(ExtensionElement::tagName).containsExactly("onFeed");
+        assertThat(feed.getEntries()).singleElement().satisfies(entry ->
+            assertThat(entry.getExtensionElements()).extracting(ExtensionElement::tagName).containsExactly("onEntry"));
     }
 
     @Test
