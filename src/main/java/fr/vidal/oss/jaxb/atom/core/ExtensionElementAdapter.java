@@ -1,8 +1,8 @@
 package fr.vidal.oss.jaxb.atom.core;
 
-import static java.lang.String.format;
+import static javax.xml.XMLConstants.XMLNS_ATTRIBUTE;
+import static javax.xml.XMLConstants.XMLNS_ATTRIBUTE_NS_URI;
 
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -10,50 +10,88 @@ import javax.xml.bind.JAXBContext;
 import javax.xml.bind.JAXBElement;
 import javax.xml.bind.JAXBException;
 import javax.xml.bind.annotation.adapters.XmlAdapter;
-import javax.xml.parsers.DocumentBuilder;
-import javax.xml.parsers.DocumentBuilderFactory;
-import javax.xml.parsers.ParserConfigurationException;
+import javax.xml.namespace.QName;
 import org.w3c.dom.Attr;
 import org.w3c.dom.Document;
+import org.w3c.dom.DocumentFragment;
 import org.w3c.dom.Element;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 import org.w3c.dom.Text;
 
-public class ExtensionElementAdapter extends XmlAdapter<Element, ExtensionElement> {
+/**
+ * Not thread-safe: an instance builds its elements in one shared DOM document.
+ * JAXB creates one per {@code Marshaller}; an instance given to
+ * {@code Marshaller.setAdapter} must not be shared between threads.
+ */
+public class ExtensionElementAdapter extends XmlAdapter<Object, ExtensionElement> {
 
-    private static final Class[] ADAPTED_TYPES = {StructuredElement.class, SimpleElement.class};
-    private static final JAXBContext context;
-    private static final ThreadLocal<DocumentBuilder> getDocumentBuilder = ThreadLocal.withInitial(() -> {
-        try {
-           return DocumentBuilderFactory.newInstance().newDocumentBuilder();
-        } catch (ParserConfigurationException e) {
-            throw new AtomExtensionException("Cannot instantiate DocumentBuilder.", e);
-        }
-    });
+    private static final String ATOM_NAMESPACE_URI = "http://www.w3.org/2005/Atom";
 
-    static {
-       try {
-          context = JAXBContext.newInstance(ADAPTED_TYPES);
-       } catch (JAXBException e) {
-           throw new AtomExtensionException("Cannot instantiate JAXBContext for classes : " + Arrays.toString(ADAPTED_TYPES), e);
-       }
-    }
+    // JAXB creates one adapter per Marshaller, which is used by one thread at a
+    // time, so its elements can share a document: creating one reads a system
+    // property under doPrivileged, which was the top cost of writing a feed.
+    private Document document;
 
+    // A JAXBElement is written by JAXB itself, while a DOM element goes through
+    // an identity transformer, which cost about half of writing a feed. The DOM
+    // stays for what JAXB would write differently: attribute prefixes (it picks
+    // its own), empty values (no self-closing tag), namespaces without prefix.
+    // The DOM is built directly: going through a JAXB marshaller cost a new
+    // Marshaller and a DOM per extension element, nested ones included.
     @Override
-    public Element marshal(ExtensionElement extensionElement) throws Exception {
+    public Object marshal(ExtensionElement extensionElement) {
         if (extensionElement == null) {
             return null;
         }
+        if (isWrittenAlikeByJaxb(extensionElement)) {
+            return new JAXBElement<>(extensionElement.qualifiedName(), String.class, ((SimpleElement) extensionElement).value());
+        }
+        if (document == null) {
+            document = ExtensionElementDomHandler.newDocument();
+        }
+        return element(document, extensionElement);
+    }
 
-        JAXBElement jaxbElement = extensionElement.toJAXBElement();
+    private static boolean isWrittenAlikeByJaxb(ExtensionElement extensionElement) {
+        if (!(extensionElement instanceof SimpleElement)
+            || !extensionElement.attributes().isEmpty()
+            || ((SimpleElement) extensionElement).value().isEmpty()) {
+            return false;
+        }
+        Namespace namespace = extensionElement.namespace();
+        // JAXB drops the prefix of a URI already bound in scope, as Atom is by default on feed and entry.
+        return namespace == null
+            || (namespace.prefix() != null && !namespace.prefix().isEmpty() && !ATOM_NAMESPACE_URI.equals(namespace.uri()));
+    }
 
-        DocumentBuilder documentBuilder = getDocumentBuilder.get();
-        documentBuilder.reset();
-        Document document = documentBuilder.newDocument();
-        context.createMarshaller().marshal(jaxbElement, document);
-        Element element = document.getDocumentElement();
+    private Element element(Document document, ExtensionElement extensionElement) {
+        if (!(extensionElement instanceof SimpleElement || extensionElement instanceof StructuredElement)) {
+            Element element = marshalled(document, extensionElement);
+            addAttributes(element, extensionElement);
+            return element;
+        }
+        QName name = extensionElement.qualifiedName();
+        String uri = name.getNamespaceURI();
+        String prefix = name.getPrefix();
+        Element element = document.createElementNS(
+            uri.isEmpty() ? null : uri,
+            prefix.isEmpty() ? name.getLocalPart() : prefix + ":" + name.getLocalPart()
+        );
+
+        if (extensionElement instanceof SimpleElement) {
+            String value = ((SimpleElement) extensionElement).value();
+            if (!value.isEmpty()) {
+                element.appendChild(document.createTextNode(value));
+            }
+        } else {
+            for (ExtensionElement child : ((StructuredElement) extensionElement).getExtensionElements()) {
+                if (child != null) {
+                    element.appendChild(element(document, child));
+                }
+            }
+        }
 
         addAttributes(element, extensionElement);
         return element;
@@ -75,19 +113,63 @@ public class ExtensionElementAdapter extends XmlAdapter<Element, ExtensionElemen
             return;
         }
 
+        if (namespace.prefix() == null && XMLNS_ATTRIBUTE_NS_URI.equals(namespace.uri())) {
+            // #206: a default namespace declaration is read back without prefix. The DOM refuses
+            // null:xmlns except as a rename of an existing xmlns node, which JAXB used to declare.
+            element.setAttributeNS(XMLNS_ATTRIBUTE_NS_URI, XMLNS_ATTRIBUTE, attributeValue);
+        }
         element.setAttributeNS(
             namespace.uri(),
-            format("%s:%s", namespace.prefix(), attributeName),
+            namespace.prefix() + ":" + attributeName,
             attributeValue
         );
     }
 
+    // A subclass of ExtensionElement defined outside this library is still
+    // written through its toJAXBElement(), with the context it always used.
+    @SuppressWarnings("deprecation")
+    private static Element marshalled(Document document, ExtensionElement extensionElement) {
+        try {
+            DocumentFragment fragment = document.createDocumentFragment();
+            LegacyContext.INSTANCE.createMarshaller().marshal(extensionElement.toJAXBElement(), fragment);
+            return (Element) fragment.getFirstChild();
+        } catch (JAXBException e) {
+            throw new AtomExtensionException("Cannot write extension element " + extensionElement.tagName(), e);
+        }
+    }
+
+    // Created on first use only: writing SimpleElement and StructuredElement does not need it.
+    private static final class LegacyContext {
+        private static final JAXBContext INSTANCE;
+
+        static {
+            try {
+                INSTANCE = JAXBContext.newInstance(StructuredElement.class, SimpleElement.class);
+            } catch (JAXBException e) {
+                throw new AtomExtensionException("Cannot instantiate JAXBContext for extension elements.", e);
+            }
+        }
+    }
+
     @Override
-    public ExtensionElement unmarshal(Element element) {
+    public ExtensionElement unmarshal(Object element) {
         if (element == null) {
             return null;
         }
-        return extensionElement(element);
+        if (element instanceof JAXBElement) {
+            return simpleElement((JAXBElement<?>) element);
+        }
+        return extensionElement((Element) element);
+    }
+
+    // marshal hands a simple element over as a JAXBElement<String>.
+    private static ExtensionElement simpleElement(JAXBElement<?> element) {
+        QName name = element.getName();
+        ExtensionElement.Builder builder = ExtensionElements.simpleElement(name.getLocalPart(), (String) element.getValue());
+        if (!name.getNamespaceURI().isEmpty()) {
+            builder.withNamespace(Namespace.builder(name.getNamespaceURI()).withPrefix(name.getPrefix()).build());
+        }
+        return builder.build();
     }
 
     private ExtensionElement extensionElement(Node node) {

@@ -42,6 +42,19 @@ which roughly corresponds to:
 	</feed>
 ```
 
+## Reading
+
+An `Unmarshaller` of `AtomJaxb.newContext()` reads feeds and entries.
+`AtomJaxb.unmarshal` reads the same objects from an `XMLStreamReader`,
+about twice as fast on feeds carrying many extension elements:
+
+```java
+	JAXBContext context = AtomJaxb.newContext(); // once
+	XMLInputFactory factory = XMLInputFactory.newInstance();
+	factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
+	Feed feed = (Feed) AtomJaxb.unmarshal(context, factory.createXMLStreamReader(input));
+```
+
 ## What it does not (and will never do)
 
 Atom JAXB is not designed with complex XML tree in mind.
@@ -54,3 +67,4 @@ Instead, it emphasizes:
 
     $> mvn package -f benchmark/aggregator-pom.xml
     $> java -jar benchmark/target/benchmarks.jar Marshaller
+    $> java -jar benchmark/target/benchmarks.jar Unmarshaller

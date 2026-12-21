@@ -34,6 +34,7 @@ public class SimpleElement extends ExtensionElement {
     }
 
     @Override
+    @Deprecated
     public JAXBElement toJAXBElement() {
         return new JAXBElement<>(qualifiedName(), String.class, value());
     }

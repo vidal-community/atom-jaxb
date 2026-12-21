@@ -16,6 +16,8 @@ import javax.xml.bind.JAXBException;
 import javax.xml.bind.Marshaller;
 import javax.xml.bind.Unmarshaller;
 import org.junit.Test;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
 import org.xml.sax.InputSource;
 
 public class ExtensionElementAdapterTest {
@@ -91,6 +93,30 @@ public class ExtensionElementAdapterTest {
     }
 
     @Test
+    public void unmarshal_what_marshal_returns_for_a_simple_element() {
+        ExtensionElementAdapter adapter = new ExtensionElementAdapter();
+        ExtensionElement prefixed = element("element", "with value");
+        ExtensionElement bare = ExtensionElements.simpleElement("bare", "value").build();
+
+        assertThat(adapter.unmarshal(adapter.marshal(prefixed))).isEqualTo(prefixed);
+        assertThat(adapter.unmarshal(adapter.marshal(bare))).isEqualTo(bare);
+    }
+
+    @Test
+    public void builds_the_elements_of_successive_calls_in_one_document() {
+        ExtensionElementAdapter adapter = new ExtensionElementAdapter();
+        ExtensionElement first = ExtensionElements.simpleElement("first", "1")
+            .addAttribute(Attribute.builder("k", "v").build()).build();
+        ExtensionElement second = ExtensionElements.simpleElement("second", "2")
+            .addAttribute(Attribute.builder("k", "v").build()).build();
+
+        Document firstDocument = ((Element) adapter.marshal(first)).getOwnerDocument();
+        Document secondDocument = ((Element) adapter.marshal(second)).getOwnerDocument();
+
+        assertThat(secondDocument).isSameAs(firstDocument);
+    }
+
+    @Test
     public void unmarshal_structured_element_with_single_child() throws Exception {
         String xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
             "<root xmlns=\"http://www.w3.org/2005/Atom\">\n" +
@@ -135,7 +161,7 @@ public class ExtensionElementAdapterTest {
     }
 
     @Test
-    public void reuses_document_builder_in_same_thread() throws Exception {
+    public void marshals_successive_elements_in_same_thread() throws Exception {
         for (int i = 0; i < 5; i++) {
             ExtensionElement element = element("element" + i, "value " + i);
             String xml = marshalElement(element);
@@ -146,7 +172,7 @@ public class ExtensionElementAdapterTest {
 
     @Test
     public void concurrent_marshal_and_unmarshal_from_multiple_threads() throws Exception {
-       // This test verifies thread-safety of the ThreadLocal DocumentBuilder
+       // This test verifies thread-safety of the shared DOMImplementation
        // by running marshal/unmarshal operations from 100 concurrent threads
        int numThreads = 100;
        int operationsPerThread = 5;

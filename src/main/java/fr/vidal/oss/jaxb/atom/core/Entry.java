@@ -37,7 +37,7 @@ public class Entry {
     private final Contents contents;
     @XmlElement(name = "link", required = true)
     private final Collection<Link> links;
-    @XmlAnyElement
+    @XmlAnyElement(ExtensionElementDomHandler.class)
     private final Collection<ExtensionElement> extensionElements;
     @XmlAnyAttribute
     private final Map<QName, String> additionalAttributes;
@@ -108,6 +108,10 @@ public class Entry {
 
     public Collection<ExtensionElement> getExtensionElements() {
         return unmodifiableCollection(extensionElements);
+    }
+
+    void addExtensionElements(Collection<ExtensionElement> read) {
+        extensionElements.addAll(read);
     }
 
     public Map<QName, String> getAdditionalAttributes() {

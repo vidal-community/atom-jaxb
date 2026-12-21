@@ -14,10 +14,15 @@ public abstract class ExtensionElement {
 
     protected abstract Collection<Attribute> attributes();
 
+    /** @deprecated SimpleElement and StructuredElement are written as DOM directly; only other subclasses still go through it. */
+    @Deprecated
     protected abstract JAXBElement toJAXBElement();
 
     QName qualifiedName() {
         Namespace namespace = namespace();
+        if (namespace != null && namespace.prefix() == null) {
+            return new QName(namespace.uri(), tagName());
+        }
         if (namespace != null) {
             return new QName(namespace.uri(), tagName(), namespace.prefix());
         }
