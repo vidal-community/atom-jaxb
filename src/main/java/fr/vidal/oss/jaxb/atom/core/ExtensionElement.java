@@ -14,8 +14,8 @@ public abstract class ExtensionElement {
 
     protected abstract Collection<Attribute> attributes();
 
-    /** @deprecated no longer used to write extension elements, which are built as DOM directly. */
-    @Deprecated(forRemoval = true)
+    /** @deprecated SimpleElement and StructuredElement are written as DOM directly; only other subclasses still go through it. */
+    @Deprecated
     protected abstract JAXBElement toJAXBElement();
 
     QName qualifiedName() {
