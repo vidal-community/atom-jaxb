@@ -118,7 +118,8 @@ class ExtensionElementStreamReader extends StreamReaderDelegate {
     // At a START_ELEMENT, reads up to its END_ELEMENT. scope holds the
     // namespaces in effect, declared those written as xmlns attributes.
     // Returns null when the element or one of its descendants has no
-    // namespace, as ExtensionElementAdapter fails on it and JAXB drops it.
+    // namespace or is empty without attribute, as ExtensionElementAdapter
+    // fails on it and JAXB drops the outermost extension.
     private ExtensionElement read(Map<String, String> scope, Map<String, String> declared) throws XMLStreamException {
         String tagName = getLocalName();
         String uri = emptyToNull(getNamespaceURI());
@@ -144,6 +145,11 @@ class ExtensionElementStreamReader extends StreamReaderDelegate {
             }
         }
 
+        // A structured element with no child and no attribute cannot be built: the DOM
+        // path fails on it too (a nested element only carries the xmlns it declares anew).
+        if (children.isEmpty() && text.length() == 0 && attributes.isEmpty()) {
+            dropped = true;
+        }
         if (dropped) {
             return null;
         }
