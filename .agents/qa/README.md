@@ -149,3 +149,8 @@ who reads it.
   gain `xmlns:null="http://www.w3.org/2000/xmlns/" null:xmlns="http://www.w3.org/2005/Atom"`
   (#206). Present on both sides, it is no
   gap; a PR that removes it is.
+- `/roundtrip` writes a simple extension element as a `JAXBElement`
+  (no attribute, prefixed non-Atom namespace) only under a prefixed Atom
+  root (`<atom:feed xmlns:atom="http://www.w3.org/2005/Atom">`): under a
+  default Atom root, read elements carry the #206 attribute and are
+  written as DOM (PR #210).
