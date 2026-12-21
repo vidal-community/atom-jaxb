@@ -91,6 +91,16 @@ public class ExtensionElementAdapterTest {
     }
 
     @Test
+    public void unmarshal_what_marshal_returns_for_a_simple_element() {
+        ExtensionElementAdapter adapter = new ExtensionElementAdapter();
+        ExtensionElement prefixed = element("element", "with value");
+        ExtensionElement bare = ExtensionElements.simpleElement("bare", "value").build();
+
+        assertThat(adapter.unmarshal(adapter.marshal(prefixed))).isEqualTo(prefixed);
+        assertThat(adapter.unmarshal(adapter.marshal(bare))).isEqualTo(bare);
+    }
+
+    @Test
     public void unmarshal_structured_element_with_single_child() throws Exception {
         String xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
             "<root xmlns=\"http://www.w3.org/2005/Atom\">\n" +
