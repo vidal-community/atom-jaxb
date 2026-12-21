@@ -71,5 +71,10 @@ public class Contributor {
             checkState(name != null, "name is mandatory");
             return new Contributor(name, email);
         }
+
+        // Used by the reader: JAXB reads leniently, so the mandatory check does not apply.
+        Contributor buildUnchecked() {
+            return new Contributor(name, email);
+        }
     }
 }

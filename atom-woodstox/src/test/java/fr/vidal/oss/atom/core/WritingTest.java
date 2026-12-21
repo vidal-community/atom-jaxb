@@ -10,12 +10,18 @@ import static java.util.TimeZone.getTimeZone;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.ctc.wstx.stax.WstxInputFactory;
 import com.ctc.wstx.stax.WstxOutputFactory;
+import java.io.StringReader;
 import java.io.StringWriter;
 import java.text.SimpleDateFormat;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Date;
+import java.util.Iterator;
 import java.util.TimeZone;
+import javax.xml.namespace.NamespaceContext;
+import javax.xml.stream.XMLInputFactory;
 import javax.xml.stream.XMLOutputFactory;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamWriter;
@@ -69,6 +75,51 @@ public class WritingTest {
         assertThat(out.toString()).isEmpty();
     }
 
+    // The JDK's writer reports the binding of each element it starts, written or not.
+    @Test
+    public void declares_namespaces_the_writer_reports_without_having_written_them() throws XMLStreamException {
+        StringWriter out = new StringWriter();
+        XMLStreamWriter writer = new WstxOutputFactory().createXMLStreamWriter(out);
+        writer.setNamespaceContext(new NamespaceContext() {
+            @Override
+            public String getNamespaceURI(String prefix) {
+                return prefix.isEmpty() ? "http://www.w3.org/2005/Atom" : "a".equals(prefix) ? A.uri() : null;
+            }
+
+            @Override
+            public String getPrefix(String namespaceURI) {
+                return null;
+            }
+
+            @Override
+            public Iterator<String> getPrefixes(String namespaceURI) {
+                return Collections.emptyIterator();
+            }
+        });
+        Feed feed = Feed.builder().withId("id")
+            .addExtensionElement(simpleElement("x", "v").withNamespace(A).build())
+            .buildUnchecked();
+
+        AtomWoodstox.write(feed, writer);
+
+        assertXmlEquivalent(
+            "<feed xmlns=\"http://www.w3.org/2005/Atom\"><id>id</id><a:x xmlns:a=\"http://a.example/\">v</a:x></feed>",
+            out.toString());
+    }
+
+    @Test
+    public void writes_the_last_of_two_attributes_with_the_same_name() throws XMLStreamException {
+        Feed feed = Feed.builder().withId("id")
+            .addExtensionElement(simpleElement("x", "v").withNamespace(A)
+                .addAttribute(Attribute.builder("n", "1").build())
+                .addAttribute(Attribute.builder("n", "2").build())
+                .build())
+            .buildUnchecked();
+
+        assertXmlEquivalent(
+            "<feed xmlns=\"http://www.w3.org/2005/Atom\"><id>id</id><a:x xmlns:a=\"http://a.example/\" n=\"2\">v</a:x></feed>",
+            write(feed));
+    }
 
     @Test
     public void skips_null_items_of_a_feed_and_an_entry_as_jaxb_does() throws XMLStreamException {
@@ -766,21 +817,13 @@ public class WritingTest {
 
     @Test
     public void writes_back_read_extension_elements_byte_for_byte() throws XMLStreamException {
-        Feed read = Feed.builder()
-            .withId("id")
-            .withTitle("title")
-            .withUpdateDate(new Date(0))
-            .addExtensionElement(structuredElement("tree", simpleElement("leaf", "1").withNamespace(A).build())
-                .addChild(simpleElement("leaf", "2").withNamespace(B)
-                    .addAttribute(Attribute.builder("b", "http://b.example/")
-                        .withNamespace(Namespace.builder("http://www.w3.org/2000/xmlns/").withPrefix("xmlns").build())
-                        .build())
-                    .build())
-                .withNamespace(A)
-                .addAttribute(Attribute.builder("k", "v").withNamespace(A).build())
-                .addAttribute(Attribute.builder("plain", "p").build())
-                .build())
-            .buildUnchecked();
+        XMLInputFactory factory = new WstxInputFactory();
+        factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
+        Object read = AtomWoodstox.read(factory.createXMLStreamReader(new StringReader(
+            "<feed xmlns=\"http://www.w3.org/2005/Atom\" xmlns:a=\"http://a.example/\">" +
+                "<id>id</id><title>title</title><updated>1970-01-01T00:00:00Z</updated>" +
+                "<a:tree a:k=\"v\" plain=\"p\"><a:leaf>1</a:leaf><b:leaf xmlns:b=\"http://b.example/\">2</b:leaf></a:tree>" +
+                "</feed>")));
 
         assertXmlEquivalent(EXPECTED_READ, write(read));
     }

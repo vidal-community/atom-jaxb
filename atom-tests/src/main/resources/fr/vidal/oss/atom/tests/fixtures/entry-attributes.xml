@@ -6,7 +6,8 @@
         rel="self" type="application/atom+xml"/>
     <id>Heidi</id>
     <updated>2012-02-16T01:00:00Z</updated>
-    <entry vidal:type="PRODUCT,PACK" xmlns:vidal="http://api.vidal.net/-/spec/vidal-api/1.0/">
+    <entry vidal:type="PRODUCT,PACK" xmlns:vidal="http://api.vidal.net/-/spec/vidal-api/1.0/"
+        xsi:schemaLocation="http://www.w3.org/2005/Atom atom.xsd" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
         <title>SINTROM 4 mg cp quadriséc</title>
         <link href="/rest/api/product/15070" rel="alternate" type="application/atom+xml"/>
         <category term="PRODUCT"/>
