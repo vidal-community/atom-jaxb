@@ -43,7 +43,7 @@ public class ExtensionElementReadingTest {
         .withNamespace(Namespace.builder("http://www.w3.org/2000/xmlns/").build()).build();
 
     //language=XML
-    private static final String XML = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
+    static final String XML = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
         "<feed xmlns=\"http://www.w3.org/2005/Atom\" xmlns:f=\"" + FEED_URI + "\">\n" +
         "    <id>feed</id>\n" +
         "    <f:simple>feed value</f:simple>\n" +

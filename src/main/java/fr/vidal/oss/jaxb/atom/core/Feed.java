@@ -92,6 +92,10 @@ public class Feed {
         return unmodifiableCollection(extensionElements);
     }
 
+    void addExtensionElements(Collection<ExtensionElement> read) {
+        extensionElements.addAll(read);
+    }
+
     @Override
     public int hashCode() {
         return Objects.hash(id);
