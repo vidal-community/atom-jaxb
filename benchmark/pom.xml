@@ -65,6 +65,11 @@ THE POSSIBILITY OF SUCH DAMAGE.
             <artifactId>atom-jaxb</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <dependency>
+            <groupId>fr.vidal.oss</groupId>
+            <artifactId>atom-woodstox</artifactId>
+            <version>${project.version}</version>
+        </dependency>
     </dependencies>
 
     <properties>

@@ -3,6 +3,7 @@ package fr.vidal.oss;
 import static fr.vidal.oss.jaxb.atom.core.LinkRel.alternate;
 import static fr.vidal.oss.jaxb.atom.core.LinkRel.self;
 
+import com.ctc.wstx.stax.WstxInputFactory;
 import fr.vidal.oss.jaxb.atom.core.AtomJaxb;
 import fr.vidal.oss.jaxb.atom.core.Entry;
 import fr.vidal.oss.jaxb.atom.core.ExtensionElement;
@@ -35,12 +36,15 @@ public class Unmarshaller {
     String xml;
     JAXBContext jc;
     XMLInputFactory factory;
+    XMLInputFactory woodstoxFactory;
 
     @Setup
     public void prepare() throws Exception {
         jc = AtomJaxb.newContext();
-        factory = XMLInputFactory.newInstance();
+        factory = XMLInputFactory.newDefaultFactory();
         factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
+        woodstoxFactory = new WstxInputFactory();
+        woodstoxFactory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
 
         Feed.Builder feed = Feed.builder()
             .withId("Heidi")
@@ -73,6 +77,11 @@ public class Unmarshaller {
     @Benchmark
     public Feed testUnmarshallingFeed() throws JAXBException {
         return (Feed) jc.createUnmarshaller().unmarshal(new InputSource(new StringReader(xml)));
+    }
+
+    @Benchmark
+    public Feed testStreamingFeedOnWoodstox() throws JAXBException, XMLStreamException {
+        return (Feed) AtomJaxb.unmarshal(jc, woodstoxFactory.createXMLStreamReader(new StringReader(xml)));
     }
 
     @Benchmark
