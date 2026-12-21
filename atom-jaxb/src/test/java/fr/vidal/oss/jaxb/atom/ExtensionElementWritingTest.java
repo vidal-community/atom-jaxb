@@ -7,14 +7,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 import fr.vidal.oss.jaxb.atom.core.AtomJaxb;
 import fr.vidal.oss.jaxb.atom.core.Attribute;
 import fr.vidal.oss.jaxb.atom.core.Entry;
+import fr.vidal.oss.jaxb.atom.core.ExtensionElement;
 import fr.vidal.oss.jaxb.atom.core.Feed;
 import fr.vidal.oss.jaxb.atom.core.Link;
 import fr.vidal.oss.jaxb.atom.core.Namespace;
 import jakarta.xml.bind.JAXBContext;
+import jakarta.xml.bind.JAXBElement;
 import jakarta.xml.bind.Marshaller;
 import java.io.StringReader;
 import java.io.StringWriter;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.Date;
+import javax.xml.namespace.QName;
 import org.junit.Test;
 
 // Pins the exact bytes written for extension elements, prefixes and
@@ -23,6 +28,7 @@ public class ExtensionElementWritingTest {
 
     private static final Namespace A = Namespace.builder("http://a.example/").withPrefix("a").build();
     private static final Namespace B = Namespace.builder("http://b.example/").withPrefix("b").build();
+    private static final Namespace ATOM = Namespace.builder("http://www.w3.org/2005/Atom").withPrefix("atom").build();
 
     @Test
     public void writes_extension_elements_byte_for_byte() throws Exception {
@@ -33,6 +39,7 @@ public class ExtensionElementWritingTest {
             .withUpdateDate(new Date(0))
             .addExtensionElement(simpleElement("plain", "no namespace").build())
             .addExtensionElement(simpleElement("empty", "").withNamespace(A).build())
+            .addExtensionElement(simpleElement("prefixed", "text <&>").withNamespace(B).build())
             .addExtensionElement(simpleElement("escaped", "<&>\"'").withNamespace(A)
                 .addAttribute(Attribute.builder("attr", "<&>\"'").build())
                 .build())
@@ -42,6 +49,7 @@ public class ExtensionElementWritingTest {
                 .addAttribute(Attribute.builder("other", "o").withNamespace(B).build())
                 .build())
             .addExtensionElement(structuredElement("onlyAttribute", Attribute.builder("k", "v").build()).withNamespace(B).build())
+            .addExtensionElement(simpleElement("atomPrefixed", "6").withNamespace(ATOM).build())
             .addEntry(Entry.builder()
                 .withId("entry")
                 .addLink(Link.builder("/entry").build())
@@ -97,6 +105,60 @@ public class ExtensionElementWritingTest {
     }
 
     @Test
+    public void writes_extension_element_subclass_of_the_caller_through_its_jaxb_element() throws Exception {
+        Feed feed = Feed.builder()
+            .withId("id")
+            .addLink(Link.builder("/feed").build())
+            .withTitle("title")
+            .withUpdateDate(new Date(0))
+            .addExtensionElement(new CustomElement("custom", "1"))
+            .addExtensionElement(structuredElement("tree", new CustomElement("nested", "2")).withNamespace(A).build())
+            .build();
+
+        assertThat(marshal(feed)).isEqualTo("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n" +
+            "<feed xmlns=\"http://www.w3.org/2005/Atom\">\n" +
+            "    <title>title</title>\n" +
+            "    <link href=\"/feed\"/>\n" +
+            "    <id>id</id>\n" +
+            "    <updated>1970-01-01T00:00:00Z</updated>\n" +
+            "    <b:custom k=\"v\" xmlns:b=\"http://b.example/\">1</b:custom>\n" +
+            "    <a:tree xmlns:a=\"http://a.example/\">\n" +
+            "        <b:nested k=\"v\" xmlns:b=\"http://b.example/\">2</b:nested>\n" +
+            "    </a:tree>\n" +
+            "</feed>\n");
+    }
+
+    private static class CustomElement extends ExtensionElement {
+        private final String tagName;
+        private final String value;
+
+        CustomElement(String tagName, String value) {
+            this.tagName = tagName;
+            this.value = value;
+        }
+
+        @Override
+        public Namespace namespace() {
+            return B;
+        }
+
+        @Override
+        public String tagName() {
+            return tagName;
+        }
+
+        @Override
+        protected Collection<Attribute> attributes() {
+            return Collections.singletonList(Attribute.builder("k", "v").build());
+        }
+
+        @Override
+        protected JAXBElement toJAXBElement() {
+            return new JAXBElement<>(new QName(B.uri(), tagName, B.prefix()), String.class, value);
+        }
+    }
+
+    @Test
     public void writes_back_read_extension_elements_byte_for_byte() throws Exception {
         JAXBContext context = AtomJaxb.newContext();
         Feed read = (Feed) context.createUnmarshaller().unmarshal(new StringReader(
@@ -132,9 +194,11 @@ public class ExtensionElementWritingTest {
         "    <updated>1970-01-01T00:00:00Z</updated>\n" +
         "    <plain xmlns=\"\" xmlns:ns2=\"http://www.w3.org/2005/Atom\">no namespace</plain>\n" +
         "    <a:empty xmlns:a=\"http://a.example/\"/>\n" +
+        "    <b:prefixed xmlns:b=\"http://b.example/\">text &lt;&amp;&gt;</b:prefixed>\n" +
         "    <a:escaped attr=\"&lt;&amp;&gt;&quot;'\" xmlns:a=\"http://a.example/\">&lt;&amp;&gt;\"'</a:escaped>\n" +
         "    <a:attributes a:same=\"s\" b:other=\"o\" plain=\"p\" xmlns:a=\"http://a.example/\" xmlns:b=\"http://b.example/\">v</a:attributes>\n" +
         "    <b:onlyAttribute k=\"v\" xmlns:b=\"http://b.example/\"/>\n" +
+        "    <atom:atomPrefixed xmlns:atom=\"http://www.w3.org/2005/Atom\">6</atom:atomPrefixed>\n" +
         "    <entry>\n" +
         "        <title>entry</title>\n" +
         "        <link href=\"/entry\"/>\n" +

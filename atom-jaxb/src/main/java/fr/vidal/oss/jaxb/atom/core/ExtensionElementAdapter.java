@@ -6,29 +6,47 @@ import static javax.xml.XMLConstants.XMLNS_ATTRIBUTE_NS_URI;
 import java.util.Collection;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import jakarta.xml.bind.JAXBContext;
+import jakarta.xml.bind.JAXBElement;
+import jakarta.xml.bind.JAXBException;
 import jakarta.xml.bind.annotation.adapters.XmlAdapter;
 import javax.xml.namespace.QName;
 import org.w3c.dom.Attr;
 import org.w3c.dom.Document;
+import org.w3c.dom.DocumentFragment;
 import org.w3c.dom.Element;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 import org.w3c.dom.Text;
 
-public class ExtensionElementAdapter extends XmlAdapter<Element, ExtensionElement> {
+/**
+ * Not thread-safe: an instance builds its elements in one shared DOM document.
+ * JAXB creates one per {@code Marshaller}; an instance given to
+ * {@code Marshaller.setAdapter} must not be shared between threads.
+ */
+public class ExtensionElementAdapter extends XmlAdapter<Object, ExtensionElement> {
+
+    private static final String ATOM_NAMESPACE_URI = "http://www.w3.org/2005/Atom";
 
     // JAXB creates one adapter per Marshaller, which is used by one thread at a
     // time, so its elements can share a document: creating one reads a system
     // property under doPrivileged, which was the top cost of writing a feed.
     private Document document;
 
-    // Builds the DOM directly: going through a JAXB marshaller cost a new
+    // A JAXBElement is written by JAXB itself, while a DOM element goes through
+    // an identity transformer, which cost about half of writing a feed. The DOM
+    // stays for what JAXB would write differently: attribute prefixes (it picks
+    // its own), empty values (no self-closing tag), namespaces without prefix.
+    // The DOM is built directly: going through a JAXB marshaller cost a new
     // Marshaller and a DOM per extension element, nested ones included.
     @Override
-    public Element marshal(ExtensionElement extensionElement) {
+    public Object marshal(ExtensionElement extensionElement) {
         if (extensionElement == null) {
             return null;
+        }
+        if (isWrittenAlikeByJaxb(extensionElement)) {
+            return new JAXBElement<>(extensionElement.qualifiedName(), String.class, ((SimpleElement) extensionElement).value());
         }
         if (document == null) {
             document = ExtensionElementDomHandler.newDocument();
@@ -36,7 +54,24 @@ public class ExtensionElementAdapter extends XmlAdapter<Element, ExtensionElemen
         return element(document, extensionElement);
     }
 
+    private static boolean isWrittenAlikeByJaxb(ExtensionElement extensionElement) {
+        if (!(extensionElement instanceof SimpleElement)
+            || !extensionElement.attributes().isEmpty()
+            || ((SimpleElement) extensionElement).value().isEmpty()) {
+            return false;
+        }
+        Namespace namespace = extensionElement.namespace();
+        // JAXB drops the prefix of a URI already bound in scope, as Atom is by default on feed and entry.
+        return namespace == null
+            || (namespace.prefix() != null && !namespace.prefix().isEmpty() && !ATOM_NAMESPACE_URI.equals(namespace.uri()));
+    }
+
     private Element element(Document document, ExtensionElement extensionElement) {
+        if (!(extensionElement instanceof SimpleElement || extensionElement instanceof StructuredElement)) {
+            Element element = marshalled(document, extensionElement);
+            addAttributes(element, extensionElement);
+            return element;
+        }
         QName name = extensionElement.qualifiedName();
         String uri = name.getNamespaceURI();
         String prefix = name.getPrefix();
@@ -90,12 +125,51 @@ public class ExtensionElementAdapter extends XmlAdapter<Element, ExtensionElemen
         );
     }
 
+    // A subclass of ExtensionElement defined outside this library is still
+    // written through its toJAXBElement(), with the context it always used.
+    @SuppressWarnings("deprecation")
+    private static Element marshalled(Document document, ExtensionElement extensionElement) {
+        try {
+            DocumentFragment fragment = document.createDocumentFragment();
+            LegacyContext.INSTANCE.createMarshaller().marshal(extensionElement.toJAXBElement(), fragment);
+            return (Element) fragment.getFirstChild();
+        } catch (JAXBException e) {
+            throw new AtomExtensionException("Cannot write extension element " + extensionElement.tagName(), e);
+        }
+    }
+
+    // Created on first use only: writing SimpleElement and StructuredElement does not need it.
+    private static final class LegacyContext {
+        private static final JAXBContext INSTANCE;
+
+        static {
+            try {
+                INSTANCE = JAXBContext.newInstance(StructuredElement.class, SimpleElement.class);
+            } catch (JAXBException e) {
+                throw new AtomExtensionException("Cannot instantiate JAXBContext for extension elements.", e);
+            }
+        }
+    }
+
     @Override
-    public ExtensionElement unmarshal(Element element) {
+    public ExtensionElement unmarshal(Object element) {
         if (element == null) {
             return null;
         }
-        return extensionElement(element);
+        if (element instanceof JAXBElement) {
+            return simpleElement((JAXBElement<?>) element);
+        }
+        return extensionElement((Element) element);
+    }
+
+    // marshal hands a simple element over as a JAXBElement<String>.
+    private static ExtensionElement simpleElement(JAXBElement<?> element) {
+        QName name = element.getName();
+        ExtensionElement.Builder builder = ExtensionElements.simpleElement(name.getLocalPart(), (String) element.getValue());
+        if (!name.getNamespaceURI().isEmpty()) {
+            builder.withNamespace(Namespace.builder(name.getNamespaceURI()).withPrefix(name.getPrefix()).build());
+        }
+        return builder.build();
     }
 
     private ExtensionElement extensionElement(Node node) {
