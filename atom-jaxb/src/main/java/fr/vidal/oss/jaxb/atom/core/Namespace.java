@@ -9,6 +9,8 @@ public class Namespace {
 
     private final String uri;
     private final String prefix;
+    // Computed once: extension elements hash their attributes on every set they join.
+    private int hash;
 
     private Namespace(String uri, String prefix) {
         this.uri = uri;
@@ -29,7 +31,12 @@ public class Namespace {
 
     @Override
     public int hashCode() {
-        return Objects.hash(uri, prefix);
+        int h = hash;
+        if (h == 0) {
+            h = Objects.hash(uri, prefix);
+            hash = h;
+        }
+        return h;
     }
 
     @Override
