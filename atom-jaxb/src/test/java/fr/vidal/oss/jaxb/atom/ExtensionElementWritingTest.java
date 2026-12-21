@@ -273,7 +273,7 @@ public class ExtensionElementWritingTest {
         "    <title>title</title>\n" +
         "    <id>id</id>\n" +
         "    <updated>1970-01-01T00:00:00Z</updated>\n" +
-        "    <a:tree a:k=\"v\" null:xmlns=\"http://www.w3.org/2005/Atom\" plain=\"p\" xmlns:a=\"http://a.example/\" xmlns:null=\"http://www.w3.org/2000/xmlns/\">\n" +
+        "    <a:tree a:k=\"v\" plain=\"p\" xmlns:a=\"http://a.example/\">\n" +
         "        <a:leaf>1</a:leaf>\n" +
         "        <b:leaf xmlns:b=\"http://b.example/\">2</b:leaf>\n" +
         "    </a:tree>\n" +
