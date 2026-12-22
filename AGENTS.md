@@ -43,6 +43,9 @@ its own: `demo/` serves it over HTTP, so a demo is an API capture.
     writing.
   - `POST /roundtrip-stax` does the same, reading through
     `AtomJaxb.unmarshal` (an `XMLStreamReader` without DTD support).
+  - `POST /roundtrip-woodstox` reads and writes with `atom-woodstox`: the
+    way to show a change in that module. Beans that reading never gives
+    (unsorted extension attributes) still need code.
   - An unreadable body gives 400 with the parser's message, a wrong method 405.
 - Data: none. A feed the PR is about goes in a file under the capture
   directory, sent with `curl --data-binary @feed.xml`.

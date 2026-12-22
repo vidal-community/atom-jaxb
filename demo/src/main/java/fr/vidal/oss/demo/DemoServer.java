@@ -4,10 +4,13 @@ import static fr.vidal.oss.jaxb.atom.core.LinkRel.alternate;
 import static fr.vidal.oss.jaxb.atom.core.LinkRel.self;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
+import com.ctc.wstx.stax.WstxInputFactory;
+import com.ctc.wstx.stax.WstxOutputFactory;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import fr.vidal.oss.jaxb.atom.core.Attribute;
 import fr.vidal.oss.jaxb.atom.core.AtomJaxb;
+import fr.vidal.oss.jaxb.atom.core.AtomWoodstox;
 import fr.vidal.oss.jaxb.atom.core.Author;
 import fr.vidal.oss.jaxb.atom.core.Category;
 import fr.vidal.oss.jaxb.atom.core.Entry;
@@ -26,13 +29,16 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.util.Date;
 import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLOutputFactory;
 import javax.xml.stream.XMLStreamException;
+import javax.xml.stream.XMLStreamReader;
 
 /**
  * Exposes the library over HTTP on localhost so that a PR can be demoed and
  * compared with its base: GET /sample marshals a fixed feed, POST /roundtrip
  * unmarshals the body with an Unmarshaller and marshals it back, POST
- * /roundtrip-stax does the same through AtomJaxb.unmarshal.
+ * /roundtrip-stax does the same through AtomJaxb.unmarshal, and POST
+ * /roundtrip-woodstox reads and writes with atom-woodstox, without JAXB.
  */
 public class DemoServer {
 
@@ -41,17 +47,22 @@ public class DemoServer {
 
     private final JAXBContext context;
     private final HttpServer server;
-    private final XMLInputFactory factory = XMLInputFactory.newInstance();
+    // The JDK's: newInstance() would find Woodstox, on the class path for /roundtrip-woodstox
+    private final XMLInputFactory factory = XMLInputFactory.newDefaultFactory();
+    private final XMLInputFactory woodstoxInput = new WstxInputFactory();
+    private final XMLOutputFactory woodstoxOutput = new WstxOutputFactory();
 
     public DemoServer(int port) throws IOException, JAXBException {
         context = AtomJaxb.newContext();
         // as the README tells AtomJaxb.unmarshal callers to do
         factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
+        woodstoxInput.setProperty(XMLInputFactory.SUPPORT_DTD, false);
         // localhost only: QA sends hostile XML to this server
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 0);
         server.createContext("/sample", exchange -> handle(exchange, "GET", () -> marshal(sampleFeed())));
         server.createContext("/roundtrip", exchange -> handle(exchange, "POST", () -> roundtrip(exchange.getRequestBody())));
         server.createContext("/roundtrip-stax", exchange -> handle(exchange, "POST", () -> roundtripStax(exchange.getRequestBody())));
+        server.createContext("/roundtrip-woodstox", exchange -> handle(exchange, "POST", () -> roundtripWoodstox(exchange.getRequestBody())));
     }
 
     public static void main(String[] args) throws Exception {
@@ -79,6 +90,22 @@ public class DemoServer {
     private byte[] roundtripStax(InputStream body) throws JAXBException {
         try {
             return marshal(AtomJaxb.unmarshal(context, factory.createXMLStreamReader(body)));
+        } catch (XMLStreamException e) {
+            throw new JAXBException(e);
+        }
+    }
+
+    private byte[] roundtripWoodstox(InputStream body) throws JAXBException {
+        try {
+            XMLStreamReader reader = woodstoxInput.createXMLStreamReader(body);
+            Object atom = AtomWoodstox.read(reader);
+            // read() stops at the root's end tag: refuse what follows it, as the other endpoints do
+            while (reader.hasNext()) {
+                reader.next();
+            }
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            AtomWoodstox.write(atom, woodstoxOutput.createXMLStreamWriter(out, "UTF-8"));
+            return out.toByteArray();
         } catch (XMLStreamException e) {
             throw new JAXBException(e);
         }

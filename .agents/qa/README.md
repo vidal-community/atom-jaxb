@@ -85,8 +85,15 @@ itself, which is then the first gap the differential triages.
   library, never by the server: what came back is what was read, so a
   dropped element or attribute shows in the response.
 - `POST /roundtrip-stax`: the same, read through `AtomJaxb.unmarshal`
-  (`XMLInputFactory` with `SUPPORT_DTD=false`): the same body on both
+  (the JDK's `XMLInputFactory` with `SUPPORT_DTD=false`): the same body on both
   endpoints of one instance compares the two ways of reading.
+- `POST /roundtrip-woodstox`: reads and writes the body with
+  `atom-woodstox`, no JAXB. The same body on `/roundtrip-stax` of the
+  same instance compares the two libraries (`/roundtrip` accepts a DTD, these
+  two refuse it). Compare the text for attribute
+  order, `<x/>` or the place of `xmlns`: `xmllint --c14n` hides them. Beans
+  that reading never gives (unsorted extension attributes, a simple
+  element without text) need code: `jshell` on `demo/target/atom-jaxb-demo.jar`.
 
   ```bash
   rt() { curl -s --data-binary @"$1" "${URL:-$CANDIDATE_URL}/roundtrip"; }
@@ -167,6 +174,10 @@ who reads it.
 - A base older than the `demo/` module cannot start: copy `demo/` and the
   `demo` profile of the root `pom.xml` from the candidate into the base
   worktree, list `pom.xml` in `$QA_DIR/patched`, and say so in the report.
+- A base older than `/roundtrip-woodstox` answers it with `/roundtrip`,
+  without an error: the server matches paths by prefix. The XML declaration
+  tells them apart: atom-woodstox writes `version='1.0'`, JAXB
+  `version="1.0"`.
 - A PR that changes a builder `DemoServer` uses breaks the demo's build on
   one side: fix it in the QA worktree only, listed in `$QA_DIR/patched`.
 - A roundtrip is not the identity: the namespace declarations in scope
