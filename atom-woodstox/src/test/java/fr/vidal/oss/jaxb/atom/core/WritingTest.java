@@ -121,6 +121,50 @@ public class WritingTest {
             write(feed));
     }
 
+    // Clients matching the text of a feed depend on it.
+    @Test
+    public void writes_link_attributes_in_the_order_of_jaxb() throws XMLStreamException {
+        Feed feed = Feed.builder().withId("f")
+            .addLink(Link.builder("/a").withTitle("T").withType("text/html").withRel(self).build())
+            .buildUnchecked();
+
+        assertThat(write(feed)).contains("<link rel=\"self\" type=\"text/html\" href=\"/a\" title=\"T\"/>");
+    }
+
+    @Test
+    public void sorts_extension_attributes_by_qualified_name_as_the_dom_of_jaxb_does() throws XMLStreamException {
+        Namespace first = Namespace.builder("http://z.example/").withPrefix("b").build();
+        Entry entry = withExtension(simpleElement("x", "v").withNamespace(A)
+            .addAttribute(Attribute.builder("vidalId", "1").build())
+            .addAttribute(Attribute.builder("a", "2").withNamespace(first).build())
+            .addAttribute(Attribute.builder("name", "3").build())
+            .addAttribute(Attribute.builder("a", "4").build())
+            .addAttribute(Attribute.builder("Z", "5").build())
+            .build());
+
+        assertThat(write(entry).replaceAll(" xmlns:\\w+=\"[^\"]*\"", ""))
+            .contains("<a:x Z=\"5\" a=\"4\" b:a=\"2\" name=\"3\" vidalId=\"1\">v</a:x>");
+    }
+
+    // JAXB does on an OutputStream.
+    @Test
+    public void declares_the_prefixes_of_a_tag_before_its_attributes() throws XMLStreamException {
+        Namespace none = Namespace.builder("").withPrefix("").build();
+        Attribute prefixed = Attribute.builder("c", "3").withNamespace(Namespace.builder("urn:p").withPrefix("p").build()).build();
+        Entry extension = withExtension(simpleElement("x", "v")
+            .addAttribute(prefixed)
+            .addAttribute(Attribute.builder("a", "1").build())
+            .build());
+        Entry attributes = Entry.builder().withId("e")
+            .addAttribute(Attribute.builder("a", "1").withNamespace(none).build())
+            .addAttribute(Attribute.builder("b", "2").withNamespace(none).build())
+            .addAttribute(prefixed)
+            .buildUnchecked();
+
+        assertThat(write(extension)).contains("<x xmlns=\"\" xmlns:p=\"urn:p\" a=\"1\" p:c=\"3\">v</x>");
+        assertThat(write(attributes)).contains("<entry xmlns=\"http://www.w3.org/2005/Atom\" xmlns:p=\"urn:p\" a=\"1\" b=\"2\" p:c=\"3\">");
+    }
+
     @Test
     public void skips_null_items_of_a_feed_and_an_entry_as_jaxb_does() throws XMLStreamException {
         Feed feed = Feed.builder().withId("f")

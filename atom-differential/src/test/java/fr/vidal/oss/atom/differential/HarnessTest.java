@@ -89,6 +89,14 @@ public class HarnessTest {
     }
 
     @Test
+    public void write_is_a_divergence_when_attributes_come_in_another_order() {
+        Divergence.Outcome one = Divergence.Outcome.of(() -> feed("A", "", "<x:e a=\"1\" b=\"2\"/>"));
+        Divergence.Outcome other = Divergence.Outcome.of(() -> feed("A", "", "<x:e b=\"2\" a=\"1\"/>"));
+        assertThat(Divergence.writeDifference(one, other)).isPresent();
+        assertThat(Divergence.writeDifference(one, one)).isEmpty();
+    }
+
+    @Test
     public void both_comparisons_flag_swapped_extension_elements() {
         String one = feed("A", "", "<x:e/><x:f/>");
         String other = feed("A", "", "<x:f/><x:e/>");
