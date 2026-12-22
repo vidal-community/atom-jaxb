@@ -121,8 +121,7 @@ write them differently. Reading compares the two beans field by field,
 strictly: prefixes and attribute order included. Writing reads both
 outputs back with the JAXB reader and compares them field by field,
 ignoring only prefixes and `xmlns` declarations, then checks that both
-wrote the attributes of each element in the same order, with the `xmlns`
-declarations after them. Both
+wrote the attributes of each element in the same order. Both
 implementations throwing counts as agreement. A Woodstox
 `XMLStreamException` for a prefix bound to two URIs on one start tag, where
 JAXB writes fine, is not a failure. atom-jaxb is the reference: a
