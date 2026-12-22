@@ -18,16 +18,21 @@ disent ensuite de combien il est plus rapide.
 - Un module `atom-woodstox`, compilé en Java 8, qui lit et écrit les flux
   et entrées Atom comme `atom-jaxb` : même XML produit, mêmes éléments
   gardés ou ignorés en lecture.
-- Une API publique qui reprend celle d'`atom-jaxb` (mêmes classes, mêmes
-  builders, mêmes getters) dans un autre package, pour qu'un utilisateur
-  passe de l'un à l'autre en changeant la dépendance et les imports.
+- Un seul modèle pour les deux implémentations, `atom-model` : les mêmes
+  classes, lues et écrites par l'une comme par l'autre. Un utilisateur
+  passe de l'une à l'autre en changeant la dépendance et la classe
+  d'entrée, et un test différentiel peut comparer leurs lectures avec
+  `equals`.
 - Un module de tests partagé que les deux implémentations passent.
 - Des benchmarks JMH qui comparent les deux sur les mêmes flux, dans le
   même run.
 
 ## Non-objectifs
 
-- Modifier le comportement ou l'API d'`atom-jaxb`.
+- Modifier le comportement ou l'API d'`atom-jaxb`. Ses beans changent de
+  jar (`atom-model`, dépendance transitive), pas de package. Une seule
+  différence : `Entry.builder().addAttribute` d'un attribut sans espace de
+  noms ne lève plus de `NullPointerException`.
 - Supporter les sous-classes d'`ExtensionElement` écrites par les
   utilisateurs (dans `atom-jaxb` elles passent par `toJAXBElement`, qui
   n'a pas d'équivalent sans JAXB).
@@ -43,9 +48,15 @@ disent ensuite de combien il est plus rapide.
 
 ## Contraintes
 
-- Les beans d'`atom-jaxb` portent des annotations `jakarta.xml.bind` et
-  sont compilés en Java 11 : le nouveau module ne peut pas les réutiliser
-  et a son propre modèle.
+- Les beans d'`atom-jaxb` portent des annotations `jakarta.xml.bind`. La
+  JVM ignore en silence une annotation dont la classe est absente au
+  runtime : les beans annotés marchent sans JAXB, tant que rien ne charge
+  `DateAdapter` ni `ExtensionElementAdapter`, qui étendent `XmlAdapter`.
+- `jakarta.xml.bind-api` 4.x est compilé en Java 11 (class file 55),
+  illisible pour `javac --release 8`. La 3.0.1 est compilée en Java 8
+  (class file 52) et a le même package `jakarta.xml.bind.annotation` :
+  `atom-model` compile contre elle en scope `provided`, `atom-jaxb` garde
+  la 4.x au runtime.
 - Java 8 : `<java.version>8</java.version>` dans le pom du module, le
   compilateur utilise déjà `<release>${java.version}</release>`, donc les
   API Java 9+ sont refusées à la compilation. La CI tourne en JDK 11.
@@ -62,10 +73,23 @@ disent ensuite de combien il est plus rapide.
 
 ## Approches envisagées
 
-Pour le modèle, une seule solution raisonnable : une copie de l'API
-d'`atom-jaxb` sans annotations. Un modèle commun aux deux modules
-obligerait à réécrire `atom-jaxb`, puisque JAXB a besoin de ses
-annotations sur les beans.
+Pour le modèle :
+
+- **Un module de modèle commun, `atom-model` (retenu).** Les beans
+  annotés d'`atom-jaxb`, compilés en Java 8 contre l'API 3.0.1, servent
+  aux deux implémentations : les annotations absentes au runtime sont
+  ignorées. Compilés ainsi, ils passent les 26 fixtures partagées sur le
+  runtime Glassfish actuel sans changement.
+- **Une copie du modèle sans annotations**, la première version de ce
+  design, qui croyait que JAXB imposait ses annotations sur les beans et
+  donc un modèle par implémentation. Deux jeux de classes divergent, et
+  un test différentiel ne peut pas comparer leurs lectures avec `equals`.
+- **Des bindings XML externes** à la place des annotations : ils
+  n'existent que dans MOXy. Il faudrait changer d'implémentation JAXB,
+  alors que les fixtures fixent les comportements de Glassfish
+  `jaxb-runtime`.
+- **Un `AnnotationReader` maison** branché dans l'implémentation de
+  Glassfish : API interne, fragile.
 
 Pour Woodstox ou Jackson : Woodstox (API Stax2) directement.
 `jackson-dataformat-xml` fait du databinding par-dessus Woodstox, il
@@ -90,10 +114,12 @@ deux implémentations produisent la même sortie.
 ### Modules
 
 ```
-pom.xml            (parent, ajoute atom-tests et atom-woodstox aux modules)
-atom-jaxb/         inchangé, + dépendance de test sur atom-tests
+pom.xml            (parent, ajoute atom-tests, atom-model et atom-woodstox aux modules)
+atom-model/        Java 8, publié : beans, builders, adapters, ObjectFactory, package-info
+atom-jaxb/         dépend d'atom-model, garde AtomJaxb et ExtensionElementStreamReader,
+                   + dépendance de test sur atom-tests
 atom-tests/        Java 8, non publié (deploy et central-publishing sautés)
-atom-woodstox/     Java 8, publié comme atom-jaxb
+atom-woodstox/     Java 8, publié comme atom-jaxb, dépend d'atom-model
 benchmark/         + dépendance sur atom-woodstox, + benchmarks Woodstox
 ```
 
@@ -120,12 +146,25 @@ est du XML valide lui aussi ; `atom-woodstox` écrit la même chose
 
 ### atom-woodstox
 
-- Package `fr.vidal.oss.atom.core`, mêmes noms de classes qu'`atom-jaxb` :
-  `Feed`, `Entry`, `Link`, `LinkRel`, `Author`, `Contributor`, `Category`,
-  `Summary`, `Contents`, `ContentType`, `Namespace`, `Attribute`,
-  `ExtensionElement`, `ExtensionElements`, `SimpleElement`,
-  `StructuredElement`, `DateAdapter` (sans `XmlAdapter`),
-  `AtomExtensionException`. Mêmes builders, getters, `equals`/`hashCode`.
+- Lit et écrit les beans d'`atom-model`. Son lecteur, son écrivain et sa
+  classe d'entrée sont dans le package du modèle,
+  `fr.vidal.oss.jaxb.atom.core`, dans le jar `atom-woodstox` (*choix de
+  Claude*) : ils y appellent en package-private ce qu'un utilisateur ne
+  doit pas appeler, les builders sans contrôle des champs obligatoires
+  (`buildUnchecked()`, JAXB lisant sans les contrôler) et le formatage des
+  dates hors de `DateAdapter` (`AtomDates`), dont le chargement chargerait
+  `XmlAdapter`. Des points d'accès publics marqués internes auraient
+  ajouté à l'API que voient les utilisateurs d'`atom-jaxb` des méthodes
+  qu'un commentaire seul tiendrait à l'écart. Le prix du package splitté
+  est le module path, où deux jars ne partagent pas un package : il est
+  déjà payé par `atom-jaxb`, qui garde `AtomJaxb` dans ce package à côté
+  d'`atom-model`, et le projet ne déclare pas de nom de module.
+- Le constructeur d'`ExtensionElement` reste public, pour les sous-classes
+  des utilisateurs d'`atom-jaxb` : l'écrivain d'`atom-woodstox` refuse
+  toute autre sous-classe que `SimpleElement` et `StructuredElement`.
+- Ses tests tournent sans aucune classe JAXB sur le classpath
+  (`jakarta.xml.bind-api`, qu'apporte `xmlunit-core`, est exclu) : ils
+  montrent que les beans annotés marchent sans JAXB.
 - Une classe d'entrée qui reprend la forme d'`AtomJaxb.unmarshal` : lecture
   depuis un `XMLStreamReader` que l'appelant configure (DTD, entités
   externes), écriture d'un `Feed` ou d'une `Entry` dans un
@@ -141,8 +180,9 @@ est du XML valide lui aussi ; `atom-woodstox` écrit la même chose
 - Tests abstraits JUnit 4 + AssertJ (déjà utilisés) qui appellent
   l'opération « lire puis réécrire » fournie par chaque module.
 - Les tests qui construisent un flux par les builders (`MarshallingTest`,
-  tests d'écriture des extensions) restent propres à chaque module, les
-  types étant différents ; `atom-woodstox` en a son portage.
+  tests d'écriture des extensions) restent propres à chaque module ;
+  `atom-woodstox` en a son portage. Avec le modèle commun, ils pourraient
+  passer dans `atom-tests` : laissé à une PR suivante.
 - Les tests existants d'`atom-jaxb` restent en place.
 
 ### Benchmarks
@@ -173,6 +213,7 @@ toolchain par exemple).
 
 `atom-woodstox` entre directement dans `<modules>` : publié en snapshot à
 chaque push sur master et à chaque release, comme `atom-jaxb`.
+`atom-model` aussi, puisque les deux en dépendent.
 `atom-tests` saute le déploiement comme `benchmark/`.
 
 ## Laissé au constructeur

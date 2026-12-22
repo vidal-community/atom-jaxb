@@ -59,7 +59,7 @@ about twice as fast on feeds carrying many extension elements:
 
 `atom-woodstox` reads and writes the same feeds and entries without JAXB,
 on [Woodstox](https://github.com/FasterXML/woodstox). It needs Java 8 and
-depends on `woodstox-core` only:
+depends on `woodstox-core` and `atom-model`, which it brings along:
 
 ```xml
 <dependency>
@@ -69,8 +69,10 @@ depends on `woodstox-core` only:
 </dependency>
 ```
 
-The model classes are the same, in the package `fr.vidal.oss.atom.core`
-instead of `fr.vidal.oss.jaxb.atom.core`: switching is a matter of imports.
+Both read into and write the same classes, from `atom-model`, in the
+package `fr.vidal.oss.jaxb.atom.core`: `AtomWoodstox` is there too, so
+switching is a matter of the dependency and the entry point. The beans
+carry JAXB annotations, which the JVM ignores when JAXB is absent.
 
 ```java
 	XMLInputFactory factory = XMLInputFactory.newInstance();
@@ -86,7 +88,8 @@ about three times as fast as JAXB, and reading a 250-entry feed with many
 extension elements is about 1.6 times as fast as `AtomJaxb.unmarshal` on
 the JDK parser, and 3.7 times as fast as an `Unmarshaller`.
 
-`ExtensionElement` subclasses outside the library are not supported.
+`ExtensionElement` subclasses outside the library are not supported:
+writing one throws an `XMLStreamException`.
 
 ## What it does not (and will never do)
 

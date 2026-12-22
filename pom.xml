@@ -218,6 +218,7 @@
     
     <modules>
         <module>atom-tests</module>
+        <module>atom-model</module>
         <module>atom-jaxb</module>
         <module>atom-woodstox</module>
         <module>benchmark</module>
