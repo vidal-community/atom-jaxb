@@ -11,12 +11,17 @@
     <packaging>jar</packaging>
 
     <name>atom-jaxb-demo</name>
-    <description>Local HTTP server exposing atom-jaxb, for PR demos and QA. Never published.</description>
+    <description>Local HTTP server exposing atom-jaxb and atom-woodstox, for PR demos and QA. Never published.</description>
 
     <dependencies>
         <dependency>
             <groupId>fr.vidal.oss</groupId>
             <artifactId>atom-jaxb</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>fr.vidal.oss</groupId>
+            <artifactId>atom-woodstox</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>

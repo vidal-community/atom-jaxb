@@ -53,6 +53,34 @@ public class DemoServerTest {
     }
 
     @Test
+    public void roundtrip_woodstox_reads_and_writes_the_sample_back() throws Exception {
+        String sample = send(HttpRequest.newBuilder(uri("/sample")).GET()).body();
+
+        HttpResponse<String> woodstox = send(HttpRequest.newBuilder(uri("/roundtrip-woodstox"))
+            .POST(HttpRequest.BodyPublishers.ofString(sample)));
+
+        assertThat(woodstox.statusCode()).isEqualTo(200);
+        // Only Woodstox quotes the XML declaration this way
+        assertThat(woodstox.body()).startsWith("<?xml version='1.0'").isXmlEqualTo(sample);
+    }
+
+    @Test
+    public void malformed_xml_is_a_client_error_on_roundtrip_woodstox_too() throws Exception {
+        HttpResponse<String> response = send(HttpRequest.newBuilder(uri("/roundtrip-woodstox"))
+            .POST(HttpRequest.BodyPublishers.ofString("<feed")));
+
+        assertThat(response.statusCode()).isEqualTo(400);
+    }
+
+    @Test
+    public void content_after_the_root_is_a_client_error_on_roundtrip_woodstox() throws Exception {
+        HttpResponse<String> response = send(HttpRequest.newBuilder(uri("/roundtrip-woodstox"))
+            .POST(HttpRequest.BodyPublishers.ofString("<feed xmlns=\"http://www.w3.org/2005/Atom\"><id>a</id></feed>garbage")));
+
+        assertThat(response.statusCode()).isEqualTo(400);
+    }
+
+    @Test
     public void malformed_xml_is_a_client_error_on_roundtrip_stax_too() throws Exception {
         HttpResponse<String> response = send(HttpRequest.newBuilder(uri("/roundtrip-stax"))
             .POST(HttpRequest.BodyPublishers.ofString("<feed")));
