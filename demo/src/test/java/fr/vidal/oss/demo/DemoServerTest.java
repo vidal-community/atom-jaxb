@@ -81,6 +81,15 @@ public class DemoServerTest {
     }
 
     @Test
+    public void entity_declared_in_a_dtd_is_a_client_error_on_roundtrip_woodstox() throws Exception {
+        HttpResponse<String> response = send(HttpRequest.newBuilder(uri("/roundtrip-woodstox"))
+            .POST(HttpRequest.BodyPublishers.ofString("<!DOCTYPE feed [<!ENTITY e \"xyz\">]>"
+                + "<feed xmlns=\"http://www.w3.org/2005/Atom\"><id>&e;</id></feed>")));
+
+        assertThat(response.statusCode()).isEqualTo(400);
+    }
+
+    @Test
     public void malformed_xml_is_a_client_error_on_roundtrip_stax_too() throws Exception {
         HttpResponse<String> response = send(HttpRequest.newBuilder(uri("/roundtrip-stax"))
             .POST(HttpRequest.BodyPublishers.ofString("<feed")));
