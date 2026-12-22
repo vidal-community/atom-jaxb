@@ -79,5 +79,10 @@ public class Author {
             checkState(name != null, "name is mandatory");
             return new Author(name, email);
         }
+
+        // Used by atom-woodstox: JAXB reads leniently, so the mandatory check does not apply.
+        Author buildUnchecked() {
+            return new Author(name, email);
+        }
     }
 }

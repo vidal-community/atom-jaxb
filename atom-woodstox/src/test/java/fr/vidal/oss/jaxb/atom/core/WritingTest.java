@@ -1,10 +1,10 @@
-package fr.vidal.oss.atom.core;
+package fr.vidal.oss.jaxb.atom.core;
 
-import static fr.vidal.oss.atom.core.ExtensionElements.simpleElement;
-import static fr.vidal.oss.atom.core.ExtensionElements.structuredElement;
-import static fr.vidal.oss.atom.core.LinkRel.alternate;
-import static fr.vidal.oss.atom.core.LinkRel.related;
-import static fr.vidal.oss.atom.core.LinkRel.self;
+import static fr.vidal.oss.jaxb.atom.core.ExtensionElements.simpleElement;
+import static fr.vidal.oss.jaxb.atom.core.ExtensionElements.structuredElement;
+import static fr.vidal.oss.jaxb.atom.core.LinkRel.alternate;
+import static fr.vidal.oss.jaxb.atom.core.LinkRel.related;
+import static fr.vidal.oss.jaxb.atom.core.LinkRel.self;
 import static fr.vidal.oss.atom.tests.XmlAssert.assertXmlEquivalent;
 import static java.util.TimeZone.getTimeZone;
 import static org.assertj.core.api.Assertions.assertThat;

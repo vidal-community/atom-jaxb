@@ -1,4 +1,4 @@
-package fr.vidal.oss.atom.core;
+package fr.vidal.oss.jaxb.atom.core;
 
 import static javax.xml.XMLConstants.XMLNS_ATTRIBUTE;
 import static javax.xml.XMLConstants.XMLNS_ATTRIBUTE_NS_URI;
@@ -155,7 +155,7 @@ final class AtomWriter {
 
     private void dateElement(String localName, Date date) throws XMLStreamException {
         if (date != null) {
-            textElement(localName, DateAdapter.format(date));
+            textElement(localName, AtomDates.format(date));
         }
     }
 
@@ -184,6 +184,12 @@ final class AtomWriter {
     // Follows atom-jaxb's ExtensionElementAdapter: an unprefixed namespace becomes the
     // default one, an element without namespace undeclares the default with xmlns="".
     private void extensionElement(ExtensionElement extensionElement) throws XMLStreamException {
+        // Other subclasses only write through toJAXBElement, in atom-jaxb. Untested here:
+        // a subclass cannot compile without JAXBElement, kept off this module's classpath.
+        if (!(extensionElement instanceof SimpleElement || extensionElement instanceof StructuredElement)) {
+            throw new XMLStreamException("Unsupported extension element " + extensionElement.getClass().getName()
+                + ": only SimpleElement and StructuredElement can be written without JAXB");
+        }
         QName name = extensionElement.qualifiedName();
         requireName(name.getLocalPart());
         writer.writeStartElement(name.getPrefix(), name.getLocalPart(), name.getNamespaceURI());

@@ -1,4 +1,4 @@
-package fr.vidal.oss.atom.core;
+package fr.vidal.oss.jaxb.atom.core;
 
 import com.ctc.wstx.stax.WstxInputFactory;
 import com.ctc.wstx.stax.WstxOutputFactory;

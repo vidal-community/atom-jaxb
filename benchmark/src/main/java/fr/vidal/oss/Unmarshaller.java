@@ -5,6 +5,7 @@ import static fr.vidal.oss.jaxb.atom.core.LinkRel.self;
 
 import com.ctc.wstx.stax.WstxInputFactory;
 import fr.vidal.oss.jaxb.atom.core.AtomJaxb;
+import fr.vidal.oss.jaxb.atom.core.AtomWoodstox;
 import fr.vidal.oss.jaxb.atom.core.Entry;
 import fr.vidal.oss.jaxb.atom.core.ExtensionElement;
 import fr.vidal.oss.jaxb.atom.core.ExtensionElements;
@@ -87,6 +88,11 @@ public class Unmarshaller {
     @Benchmark
     public Feed testStreamingFeed() throws JAXBException, XMLStreamException {
         return (Feed) AtomJaxb.unmarshal(jc, factory.createXMLStreamReader(new StringReader(xml)));
+    }
+
+    @Benchmark
+    public Object testReadingFeedWithoutJaxb() throws XMLStreamException {
+        return AtomWoodstox.read(woodstoxFactory.createXMLStreamReader(new StringReader(xml)));
     }
 
     private static ExtensionElement simple(String name, String value) {

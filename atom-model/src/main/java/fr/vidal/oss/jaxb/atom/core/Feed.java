@@ -195,5 +195,10 @@ public class Feed {
             checkState(!links.isEmpty(), "links cannot be empty");
             return new Feed(this);
         }
+
+        // Used by atom-woodstox: JAXB reads leniently, so the mandatory checks do not apply.
+        Feed buildUnchecked() {
+            return new Feed(this);
+        }
     }
 }
