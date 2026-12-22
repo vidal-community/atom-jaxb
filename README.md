@@ -88,6 +88,10 @@ Java 8 too. Add `assertj-core` next to it, it does not come along:
 </dependency>
 ```
 
+They replace the `tests` jar of `atom-jaxb`, published up to 2.2.0: change
+the artifact to `atom-model`, the assertions keep their names. Only
+`AtomJaxbAssert` is gone.
+
 `atom-model`, `atom-jaxb` and `atom-woodstox` share the package
 `fr.vidal.oss.jaxb.atom.core`, so they work on the class path only: the
 Java module path refuses two modules holding the same package.

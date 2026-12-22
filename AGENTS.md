@@ -11,6 +11,8 @@ released).
 
 `./mvnw verify` builds and tests the library and the benchmark, as CI does.
 `./mvnw -Pdemo verify` adds the demo module.
+To skip the tests, use `-DskipTests`: `-Dmaven.test.skip=true` does not
+build the `tests` jar of `atom-model`, which the other modules need.
 
 ## Release
 

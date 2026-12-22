@@ -24,6 +24,13 @@
             <version>${project.version}</version>
         </dependency>
         <dependency>
+            <groupId>fr.vidal.oss</groupId>
+            <artifactId>atom-model</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
             <groupId>com.fasterxml.woodstox</groupId>
             <artifactId>woodstox-core</artifactId>
         </dependency>
