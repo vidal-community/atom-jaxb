@@ -1,6 +1,8 @@
 # atom-jaxb
 
-Java 11 library: JAXB beans for Atom 1.0 feeds (`atom-jaxb/`), a JMH
+Atom 1.0 beans and builders (`atom-model/`, Java 8), read and written
+by JAXB (`atom-jaxb/`, Java 11) or by Woodstox (`atom-woodstox/`, Java 8),
+round-trip fixtures both pass (`atom-tests/`, never released), a JMH
 benchmark (`benchmark/`) and a local HTTP server over the library, for
 demos and QA only (`demo/`, built with the `demo` Maven profile, never
 released).
