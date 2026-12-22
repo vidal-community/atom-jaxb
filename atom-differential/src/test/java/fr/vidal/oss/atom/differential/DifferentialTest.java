@@ -4,18 +4,16 @@ import static org.junit.Assert.fail;
 
 import java.util.TimeZone;
 import org.junit.After;
-import org.junit.Assume;
 import org.junit.Before;
 import org.junit.Test;
 
-/** Random documents, skipped unless -Ddifferential.tries is set. Seed: -Ddifferential.seed. */
+/** Random documents. Seed: -Ddifferential.seed, count: -Ddifferential.tries (default 1000). */
 public class DifferentialTest {
 
     private TimeZone previous;
 
     @Before
     public void parisTimeZone() {
-        Assume.assumeTrue(System.getProperty("differential.tries") != null);
         previous = TimeZone.getDefault();
         TimeZone.setDefault(TimeZone.getTimeZone("Europe/Paris"));
     }
@@ -30,7 +28,7 @@ public class DifferentialTest {
     @Test
     public void generated_documents_agree() {
         long seed = Long.getLong("differential.seed", 20261222L);
-        int tries = Integer.getInteger("differential.tries");
+        int tries = Integer.getInteger("differential.tries", 1000);
         AtomDocumentGenerator generator = new AtomDocumentGenerator(seed);
         for (int i = 0; i < tries; i++) {
             XmlNode document = generator.next();

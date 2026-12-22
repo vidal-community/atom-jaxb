@@ -95,6 +95,27 @@ the JDK parser, and 3.7 times as fast as an `Unmarshaller`.
 `ExtensionElement` subclasses outside the library are not supported:
 writing one throws an `XMLStreamException`.
 
+### Differential tests
+
+The `atom-differential` module (tests only, never published) generates
+random Atom documents and fails when atom-jaxb and atom-woodstox read or
+write them differently. Reading compares the two beans field by field,
+strictly: prefixes and attribute order included. Writing reads both
+outputs back with the JAXB reader and compares them field by field,
+ignoring only prefixes, attribute order and `xmlns` declarations. Both
+implementations throwing counts as agreement. A Woodstox
+`XMLStreamException` for a prefix bound to two URIs on one start tag, where
+JAXB writes fine, is not a failure. atom-jaxb is the reference: a
+divergence is fixed in atom-woodstox. The same seed gives the same
+documents; explore with
+`./mvnw -pl atom-differential -am verify -Ddifferential.seed=5 -Ddifferential.tries=5000`.
+A failure prints the document shrunk (greedily, one attribute or subtree
+at a time). Two shapes are not generated, because of atom-jaxb behaviours:
+redeclared prefixes that hit a JAXB runtime bug
+([#224](https://github.com/vidal-community/atom-jaxb/issues/224)) and
+extension siblings identical apart from their prefix
+([#225](https://github.com/vidal-community/atom-jaxb/issues/225)).
+
 ## What it does not (and will never do)
 
 Atom JAXB is not designed with complex XML tree in mind.
