@@ -94,11 +94,9 @@ atom-jaxb/                            # Root directory
 │   │   ├── Date*.java                # Date handling tests
 │   │   └── core/                     # Core component tests
 │   └── target/                       # Build output (git-ignored)
-│       ├── generated-test-sources/assertj-assertions/
 │       ├── classes/                  # Compiled main classes
 │       ├── test-classes/             # Compiled test classes
-│       ├── atom-jaxb-*.jar           # Main JAR
-│       └── atom-jaxb-*-tests.jar     # Test JAR with assertions
+│       └── atom-jaxb-*.jar           # Main JAR
 ├── benchmark/                        # JMH benchmarking module
 │   ├── pom.xml                       # Benchmark module POM
 │   ├── src/main/java/                # Benchmark sources
@@ -125,10 +123,11 @@ atom-jaxb/                            # Root directory
 ## Generated Code
 
 **AssertJ Assertions are AUTOMATICALLY generated** during the test compilation phase:
-- Generated in: `target/generated-test-sources/assertj-assertions/`
+- Generated in: `atom-model/target/generated-test-sources/assertj-assertions/`
 - Plugin: assertj-assertions-generator-maven-plugin 2.2.0
 - Generates assertions for package: `fr.vidal.oss.jaxb.atom.core`
 - Entry point class: `fr.vidal.oss.jaxb.atom.Assertions`
+- Published in the `tests` jar of `atom-model`, which `atom-jaxb` and `atom-woodstox` use in their own tests
 - Do NOT manually edit these files
 - Regenerated on every test compilation
 
@@ -177,7 +176,7 @@ Follow this STRICT format or commits will be rejected:
 **Solution**: Ensure Java 11 is being used. The project requires Java 11 and uses Jakarta JAXB (jakarta.xml.bind) instead of the older javax.xml.bind. Check `.java-version` file and `pom.xml` for version requirements.
 
 ### Issue: Compiler warnings about deprecated AssertJ methods
-**Solution**: These are EXPECTED. The auto-generated AssertJ assertions (in `target/generated-test-sources/assertj-assertions/`) use deprecated methods. This is normal and can be ignored (43 warnings in generated code + 11 in test code).
+**Solution**: These are EXPECTED. The auto-generated AssertJ assertions (in `atom-model/target/generated-test-sources/assertj-assertions/`) use deprecated methods. This is normal and can be ignored (43 warnings in generated code + 11 in test code).
 
 ### Issue: Maven build hangs or is very slow
 **Solution**: Always use `--no-transfer-progress` flag to reduce output and improve performance. This is the standard used in CI builds.

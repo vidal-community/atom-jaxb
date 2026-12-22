@@ -1,5 +1,6 @@
 package fr.vidal.oss.jaxb.atom.core;
 
+import static fr.vidal.oss.jaxb.atom.Assertions.assertThat;
 import static fr.vidal.oss.jaxb.atom.core.ExtensionElements.simpleElement;
 import static fr.vidal.oss.jaxb.atom.core.ExtensionElements.structuredElement;
 import static java.util.TimeZone.getTimeZone;
@@ -74,21 +75,23 @@ public class ReadingTest {
     public void unmarshall_standard_atom_feed() throws Exception {
         Feed result = (Feed) read(fixture("standard-feed"));
 
-        assertThat(result.getTitle()).isEqualTo("My standard Atom 1.0 feed");
-        assertThat(result.getSubtitle()).isEqualTo("Or is it?");
+        assertThat(result)
+            .hasTitle("My standard Atom 1.0 feed")
+            .hasSubtitle("Or is it?")
+            .hasId("urn:uuid:60a76c80-d399-11d9-b91C-0003939e0af6")
+            .hasAuthor(Author.builder("VIDAL").build())
+            .hasUpdateDate(Date.from(Instant.parse("1986-03-04T01:00:00Z")));
         assertThat(result.getLinks()).containsExactly(Link.builder("http://example.org/").withRel(LinkRel.self).build());
-        assertThat(result.getId()).isEqualTo("urn:uuid:60a76c80-d399-11d9-b91C-0003939e0af6");
-        assertThat(result.getAuthor()).isEqualTo(Author.builder("VIDAL").build());
-        assertThat(result.getUpdateDate()).isEqualTo(Date.from(Instant.parse("1986-03-04T01:00:00Z")));
         assertThat(result.getEntries()).extracting(Entry::getId).containsExactly("urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a");
 
         Entry entry = result.getEntries().iterator().next();
-        assertThat(entry.getTitle()).isEqualTo("Atom is not what you think");
+        assertThat(entry)
+            .hasTitle("Atom is not what you think")
+            .hasPublishedDate(Date.from(Instant.parse("1977-02-05T01:00:00Z")))
+            .hasUpdateDate(Date.from(Instant.parse("1986-04-01T02:00:00Z")))
+            .hasSummary(Summary.builder().withValue("April's fool!").withType(null).build())
+            .hasContents(Contents.builder().withContents("Entry content").build());
         assertThat(entry.getLinks()).containsExactly(Link.builder("http://example.org/2003/12/13/atom03").build());
-        assertThat(entry.getPublishedDate()).isEqualTo(Date.from(Instant.parse("1977-02-05T01:00:00Z")));
-        assertThat(entry.getUpdateDate()).isEqualTo(Date.from(Instant.parse("1986-04-01T02:00:00Z")));
-        assertThat(entry.getSummary()).isEqualTo(Summary.builder().withValue("April's fool!").withType(null).build());
-        assertThat(entry.getContents()).isEqualTo(Contents.builder().withContents("Entry content").build());
     }
 
     @Test
@@ -113,15 +116,16 @@ public class ReadingTest {
         assertThat(result.getEntries()).extracting(Entry::getId).containsExactly("vidal://product/15070", "vidal://product/42");
 
         Entry entry = result.getEntries().iterator().next();
-        assertThat(entry.getTitle()).isEqualTo("SINTROM 4 mg cp quadriséc");
+        assertThat(entry)
+            .hasTitle("SINTROM 4 mg cp quadriséc")
+            .hasAuthor(Author.builder("VIDAL").build())
+            .hasSummary(Summary.builder().withValue("SINTROM 4 mg cp quadriséc").withType("text").build());
         assertThat(entry.getLinks()).containsExactly(
             Link.builder("/rest/api/product/15070").withRel(LinkRel.alternate).withType("application/atom+xml").build(),
             Link.builder("/rest/api/product/15070/packages").withRel(LinkRel.related).withTitle("PACKAGES").withType("application/atom+xml").build(),
             Link.builder("/rest/api/product/15070/documents").withRel(LinkRel.related).withTitle("DOCUMENTS").withType("application/atom+xml").build(),
             Link.builder("/rest/api/product/15070/documents/opt").withRel(LinkRel.related).withTitle("OPT_DOCUMENT").withType("application/atom+xml").build());
         assertThat(entry.getCategories()).containsExactly(Category.builder("PRODUCT").build());
-        assertThat(entry.getAuthor()).isEqualTo(Author.builder("VIDAL").build());
-        assertThat(entry.getSummary()).isEqualTo(Summary.builder().withValue("SINTROM 4 mg cp quadriséc").withType("text").build());
         assertThat(entry.getExtensionElements()).containsExactly(
             simpleElement("id", "15070").withNamespace(VIDAL)
                 .addAttribute(XMLNS_ATOM)
@@ -179,12 +183,13 @@ public class ReadingTest {
     public void can_unmarshall_an_entry() throws Exception {
         Entry result = (Entry) read(fixture("entry-root"));
 
-        assertThat(result.getTitle()).isEqualTo("Atom is not what you think");
+        assertThat(result)
+            .hasTitle("Atom is not what you think")
+            .hasId("urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a")
+            .hasPublishedDate(Date.from(Instant.parse("1977-02-05T01:00:00Z")))
+            .hasUpdateDate(Date.from(Instant.parse("1986-04-01T02:00:00Z")))
+            .hasSummary(Summary.builder().withValue("April's fool!").build());
         assertThat(result.getLinks()).containsExactly(Link.builder("http://example.org/2003/12/13/atom03").build());
-        assertThat(result.getId()).isEqualTo("urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a");
-        assertThat(result.getPublishedDate()).isEqualTo(Date.from(Instant.parse("1977-02-05T01:00:00Z")));
-        assertThat(result.getUpdateDate()).isEqualTo(Date.from(Instant.parse("1986-04-01T02:00:00Z")));
-        assertThat(result.getSummary()).isEqualTo(Summary.builder().withValue("April's fool!").build());
     }
 
     // ExtensionElementReadingTest
