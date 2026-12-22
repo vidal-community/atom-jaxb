@@ -24,7 +24,10 @@ From each worktree root, build then run, candidate first:
 ```bash
 cd "$QA_CANDIDATE"
 ./mvnw -q -Pdemo -pl demo -am package -DskipTests --no-transfer-progress
-nohup java -jar demo/target/atom-jaxb-demo.jar 8091 > "$QA_DIR/candidate.log" 2>&1 &
+./mvnw -q dependency:get -Dartifact=org.jacoco:org.jacoco.agent:0.8.15:jar:runtime --no-transfer-progress
+JACOCO_AGENT="$HOME/.m2/repository/org/jacoco/org.jacoco.agent/0.8.15/org.jacoco.agent-0.8.15-runtime.jar"
+nohup java "-javaagent:$JACOCO_AGENT=destfile=$QA_DIR/jacoco-candidate.exec,includes=fr.vidal.oss.*" \
+  -jar demo/target/atom-jaxb-demo.jar 8091 > "$QA_DIR/candidate.log" 2>&1 &
 echo "candidate $!" >> "$QA_DIR/pids"
 cd "$QA_BASE"
 ./mvnw -q -Pdemo -pl demo -am package -DskipTests --no-transfer-progress
@@ -36,6 +39,11 @@ Always `-am`: without it the demo links the `atom-jaxb` snapshot of
 `~/.m2`, and both sides serve the same, stale, library. Never
 `./mvnw install` from a QA worktree: it would overwrite that snapshot for
 the user.
+
+The candidate runs under the JaCoCo agent, for the diff coverage of the
+QA's requests (Differential). Keep the `-javaagent` option quoted: zsh
+expands the `*` of `includes`. The agent's version is the one the root
+`pom.xml` pins for `jacoco-maven-plugin`, which reads the file.
 
 Errors: a `JAXBException` gives 400 with the cause's message, any other
 exception 500 with its `toString()` and the stack trace in the log. There
@@ -50,8 +58,9 @@ gives 200. The build takes a few seconds once Maven dependencies are downloaded.
 ## Stop and restart
 
 Stop: `arreter` on the PID of `$QA_DIR/pids` (`environment.md` of the
-skill); the `java` process has no children. Restart: the same `java -jar`
-line, no rebuild unless the code changed. Stopping one side never stops the
+skill); the `java` process has no children. JaCoCo writes
+`jacoco-candidate.exec` when the candidate stops, and a restart appends to
+it. Restart: the same `java` line, no rebuild unless the code changed. Stopping one side never stops the
 other.
 
 ## Ports
@@ -116,8 +125,20 @@ for a roundtrip are the XML strings of the library's tests
 those the PR's tests add.
 
 Unit test coverage: `./mvnw -q -pl atom-jaxb test jacoco:report` in a QA
-worktree, then `atom-jaxb/target/site/jacoco/`. There is no server-side
-coverage: say so in "Not covered".
+worktree, then `atom-jaxb/target/site/jacoco/`.
+
+Server-side coverage, what the QA's requests executed: stop the candidate
+(JaCoCo writes the file on exit), then, in the candidate worktree, for each
+module the diff touches (`atom-jaxb`, or a new library module):
+
+```bash
+./mvnw -q -pl <module> jacoco:report -Djacoco.dataFile="$QA_DIR/jacoco-candidate.exec" --no-transfer-progress
+xmllint --xpath "//sourcefile[@name='<Class>.java']/line[@ci='0' and @mi>0]/@nr" <module>/target/site/jacoco/jacoco.xml
+```
+
+The report reads the classes of `<module>/target/classes`: run it before
+anything rebuilds them: JaCoCo ignores a class whose bytecode changed. The second command lists the
+lines never executed; cross them with the unit test coverage above.
 
 ## Guardrails
 
