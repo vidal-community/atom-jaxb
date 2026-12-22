@@ -221,7 +221,11 @@ final class AtomWriter {
             extensionAttribute(attribute);
         }
         if (extensionElement instanceof SimpleElement) {
-            writer.writeCharacters(((SimpleElement) extensionElement).value());
+            String value = ((SimpleElement) extensionElement).value();
+            // Writing "" would close the start tag: <x></x> where JAXB writes <x/>.
+            if (!value.isEmpty()) {
+                writer.writeCharacters(value);
+            }
         } else if (extensionElement instanceof StructuredElement) {
             extensionElements(((StructuredElement) extensionElement).getExtensionElements());
         }
