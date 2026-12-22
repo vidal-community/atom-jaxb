@@ -23,7 +23,7 @@
                  3.0.1 is the last API compiled for Java 8 (4.x is class file 55). -->
             <groupId>jakarta.xml.bind</groupId>
             <artifactId>jakarta.xml.bind-api</artifactId>
-            <version>3.0.1</version>
+            <version>4.0.6</version>
             <scope>provided</scope>
         </dependency>
         <dependency>
