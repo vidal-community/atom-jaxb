@@ -35,7 +35,9 @@ import static fr.vidal.oss.jaxb.atom.core.LinkRel.alternate;
 import static fr.vidal.oss.jaxb.atom.core.LinkRel.related;
 import static fr.vidal.oss.jaxb.atom.core.LinkRel.self;
 
+import com.ctc.wstx.stax.WstxOutputFactory;
 import fr.vidal.oss.jaxb.atom.core.AtomJaxb;
+import fr.vidal.oss.jaxb.atom.core.AtomWoodstox;
 import fr.vidal.oss.jaxb.atom.core.Attribute;
 import fr.vidal.oss.jaxb.atom.core.Author;
 import fr.vidal.oss.jaxb.atom.core.Category;
@@ -52,6 +54,8 @@ import jakarta.xml.bind.JAXBException;
 
 import java.io.StringWriter;
 import java.util.Date;
+import javax.xml.stream.XMLOutputFactory;
+import javax.xml.stream.XMLStreamException;
 import org.openjdk.jmh.annotations.Benchmark;
 import org.openjdk.jmh.annotations.Scope;
 import org.openjdk.jmh.annotations.Setup;
@@ -62,10 +66,12 @@ public class Marshaller {
 
     Feed feed;
     JAXBContext jc;
+    XMLOutputFactory woodstoxFactory;
 
     @Setup
     public void prepare() throws Exception {
         jc = AtomJaxb.newContext();
+        woodstoxFactory = new WstxOutputFactory();
 
         Namespace vidalNamespace = Namespace.builder("http://api.vidal.net/-/spec/vidal-api/1.0/").withPrefix("vidal").build();
        feed = Feed.builder()
@@ -139,6 +145,13 @@ public class Marshaller {
     public String testMarshallingFeed() throws JAXBException {
        StringWriter result = new StringWriter();
        jc.createMarshaller().marshal(feed, result);
+       return result.toString();
+    }
+
+    @Benchmark
+    public String testMarshallingFeedWithoutJaxb() throws XMLStreamException {
+       StringWriter result = new StringWriter();
+       AtomWoodstox.write(feed, woodstoxFactory.createXMLStreamWriter(result));
        return result.toString();
     }
 

@@ -1,4 +1,4 @@
-package fr.vidal.oss.atom.core;
+package fr.vidal.oss.jaxb.atom.core;
 
 import static javax.xml.stream.XMLStreamConstants.CDATA;
 import static javax.xml.stream.XMLStreamConstants.CHARACTERS;
@@ -183,7 +183,7 @@ final class AtomReader {
     // date read before from the same element stays.
     private static Date date(XMLStreamReader reader) throws XMLStreamException {
         try {
-            return DateAdapter.parse(text(reader));
+            return AtomDates.parse(text(reader));
         } catch (DateTimeException | IllegalArgumentException unparsable) {
             return null;
         }

@@ -74,6 +74,10 @@ package `fr.vidal.oss.jaxb.atom.core`: `AtomWoodstox` is there too, so
 switching is a matter of the dependency and the entry point. The beans
 carry JAXB annotations, which the JVM ignores when JAXB is absent.
 
+`atom-model`, `atom-jaxb` and `atom-woodstox` share the package
+`fr.vidal.oss.jaxb.atom.core`, so they work on the class path only: the
+Java module path refuses two modules holding the same package.
+
 ```java
 	XMLInputFactory factory = XMLInputFactory.newInstance();
 	factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);

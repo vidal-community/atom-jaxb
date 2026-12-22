@@ -1,7 +1,7 @@
-package fr.vidal.oss.atom.core;
+package fr.vidal.oss.jaxb.atom.core;
 
-import static fr.vidal.oss.atom.core.ExtensionElements.simpleElement;
-import static fr.vidal.oss.atom.core.ExtensionElements.structuredElement;
+import static fr.vidal.oss.jaxb.atom.core.ExtensionElements.simpleElement;
+import static fr.vidal.oss.jaxb.atom.core.ExtensionElements.structuredElement;
 import static java.util.TimeZone.getTimeZone;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

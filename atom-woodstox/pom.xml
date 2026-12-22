@@ -19,6 +19,11 @@
 
     <dependencies>
         <dependency>
+            <groupId>fr.vidal.oss</groupId>
+            <artifactId>atom-model</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
             <groupId>com.fasterxml.woodstox</groupId>
             <artifactId>woodstox-core</artifactId>
         </dependency>
@@ -27,6 +32,14 @@
             <artifactId>atom-tests</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
+            <exclusions>
+                <!-- From xmlunit-core, which only needs it for Input.fromJaxb: without it,
+                     the tests show the annotated model works with no JAXB at all. -->
+                <exclusion>
+                    <groupId>jakarta.xml.bind</groupId>
+                    <artifactId>jakarta.xml.bind-api</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>junit</groupId>
