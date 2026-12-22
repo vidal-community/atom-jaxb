@@ -74,6 +74,20 @@ package `fr.vidal.oss.jaxb.atom.core`: `AtomWoodstox` is there too, so
 switching is a matter of the dependency and the entry point. The beans
 carry JAXB annotations, which the JVM ignores when JAXB is absent.
 
+The AssertJ assertions of these classes (`fr.vidal.oss.jaxb.atom.Assertions`,
+`EntryAssert`, `FeedAssert`...) are in the `tests` jar of `atom-model`, for
+Java 8 too. Add `assertj-core` next to it, it does not come along:
+
+```xml
+<dependency>
+    <groupId>fr.vidal.oss</groupId>
+    <artifactId>atom-model</artifactId>
+    <version>${atom-jaxb.version}</version>
+    <classifier>tests</classifier>
+    <scope>test</scope>
+</dependency>
+```
+
 `atom-model`, `atom-jaxb` and `atom-woodstox` share the package
 `fr.vidal.oss.jaxb.atom.core`, so they work on the class path only: the
 Java module path refuses two modules holding the same package.
