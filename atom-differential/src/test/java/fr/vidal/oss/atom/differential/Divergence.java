@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.Callable;
+import java.util.regex.Pattern;
 import javax.xml.namespace.QName;
 import javax.xml.stream.XMLInputFactory;
 import javax.xml.stream.XMLStreamConstants;
@@ -13,6 +14,9 @@ import javax.xml.stream.XMLStreamReader;
 
 /** Where atom-jaxb and atom-woodstox disagree on a document: what they read, then what they write. */
 final class Divergence {
+
+    private static final Pattern DECLARATION_BEFORE_ATTRIBUTE =
+        Pattern.compile("<[^<>]*\\sxmlns(:[^\\s=]+)?=\"[^\"]*\"\\s+(?!xmlns[:=])[^\\s=<>/]+=\"");
 
     private Divergence() {
     }
@@ -68,6 +72,11 @@ final class Divergence {
         if (!jaxbAttributes.equals(woodstoxAttributes)) {
             return Optional.of("Write: attributes in another order\n  jaxb: " + jaxbAttributes + "\n  woodstox: " + woodstoxAttributes
                 + "\n  jaxb wrote:\n" + writtenByJaxb.value + "\n  woodstox wrote:\n" + writtenByWoodstox.value);
+        }
+        if (DECLARATION_BEFORE_ATTRIBUTE.matcher((String) writtenByJaxb.value).find()
+            != DECLARATION_BEFORE_ATTRIBUTE.matcher((String) writtenByWoodstox.value).find()) {
+            return Optional.of("Write: xmlns declarations placed differently\n  jaxb wrote:\n" + writtenByJaxb.value
+                + "\n  woodstox wrote:\n" + writtenByWoodstox.value);
         }
         return Optional.empty();
     }

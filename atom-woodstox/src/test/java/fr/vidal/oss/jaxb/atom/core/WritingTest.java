@@ -166,6 +166,21 @@ public class WritingTest {
     }
 
     @Test
+    public void writes_namespace_declarations_after_the_attributes_as_jaxb_does() throws XMLStreamException {
+        Namespace b = Namespace.builder("http://b.example/").withPrefix("b").build();
+        Entry entry = Entry.builder().withId("e")
+            .addAttribute(Attribute.builder("n", "1").withNamespace(A).build())
+            .addExtensionElement(simpleElement("x", "v").withNamespace(b)
+                .addAttribute(Attribute.builder("k", "2").build())
+                .build())
+            .buildUnchecked();
+
+        assertThat(write(entry))
+            .contains("<entry a:n=\"1\" xmlns=\"http://www.w3.org/2005/Atom\" xmlns:a=\"http://a.example/\">")
+            .contains("<b:x k=\"2\" xmlns:b=\"http://b.example/\">");
+    }
+
+    @Test
     public void skips_null_items_of_a_feed_and_an_entry_as_jaxb_does() throws XMLStreamException {
         Feed feed = Feed.builder().withId("f")
             .addLink(null).addContributor(null).addEntry(null)
