@@ -89,8 +89,9 @@ itself, which is then the first gap the differential triages.
   endpoints of one instance compares the two ways of reading.
 - `POST /roundtrip-woodstox`: reads and writes the body with
   `atom-woodstox`, no JAXB. The same body on `/roundtrip-stax` of the
-  same instance compares the two libraries (`/roundtrip` accepts a DTD, these
-  two refuse it). Compare the text for attribute
+  same instance compares the two libraries (`/roundtrip` expands the entities
+  a DTD declares, these two ignore the DTD and answer 400 to a reference to
+  one). Compare the text for attribute
   order, `<x/>` or the place of `xmlns`: `xmllint --c14n` hides them. Beans
   that reading never gives (unsorted extension attributes, a simple
   element without text) need code: `jshell` on `demo/target/atom-jaxb-demo.jar`.
