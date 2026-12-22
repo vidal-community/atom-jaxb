@@ -35,8 +35,6 @@ final class AtomWriter {
     // first: to refuse binding one twice on a tag, and to know what is in scope, which the
     // writer's NamespaceContext does not tell (the JDK's reports bindings it never wrote).
     private final Deque<Map<String, String>> bindings = new ArrayDeque<>();
-    // Prefixes and URIs the open start tag declares, in turn: JAXB writes them after the attributes.
-    private final List<String> declarations = new ArrayList<>();
     private String startTag;
 
     AtomWriter(XMLStreamWriter writer) {
@@ -59,7 +57,6 @@ final class AtomWriter {
 
     private void feed(Feed feed) throws XMLStreamException {
         atomStart("feed");
-        writeDeclarations();
         textElement("title", feed.getTitle());
         textElement("subtitle", feed.getSubtitle());
         for (Link link : feed.getLinks()) {
@@ -95,7 +92,6 @@ final class AtomWriter {
             QName name = attribute.getKey();
             namespacedAttribute(name.getPrefix(), name.getNamespaceURI(), name.getLocalPart(), attribute.getValue());
         }
-        writeDeclarations();
         textElement("title", entry.getTitle());
         for (Link link : entry.getLinks()) {
             if (link != null) {
@@ -224,7 +220,6 @@ final class AtomWriter {
         for (Attribute attribute : sorted) {
             extensionAttribute(attribute);
         }
-        writeDeclarations();
         if (extensionElement instanceof SimpleElement) {
             writer.writeCharacters(((SimpleElement) extensionElement).value());
         } else if (extensionElement instanceof StructuredElement) {
@@ -329,26 +324,14 @@ final class AtomWriter {
         if (uri.equals(inScope(prefix))) {
             return;
         }
-        if (!prefix.isEmpty()) {
+        if (prefix.isEmpty()) {
+            writer.writeDefaultNamespace(uri);
+            writer.setDefaultNamespace(uri);
+        } else {
             requireName(prefix);
+            writer.writeNamespace(prefix, uri);
+            writer.setPrefix(prefix, uri);
         }
-        declarations.add(prefix);
-        declarations.add(uri);
-    }
-
-    private void writeDeclarations() throws XMLStreamException {
-        for (int i = 0; i < declarations.size(); i += 2) {
-            String prefix = declarations.get(i);
-            String uri = declarations.get(i + 1);
-            if (prefix.isEmpty()) {
-                writer.writeDefaultNamespace(uri);
-                writer.setDefaultNamespace(uri);
-            } else {
-                writer.writeNamespace(prefix, uri);
-                writer.setPrefix(prefix, uri);
-            }
-        }
-        declarations.clear();
     }
 
     // The URI the enclosing tags bind the prefix to.

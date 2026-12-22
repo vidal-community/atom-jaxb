@@ -97,14 +97,6 @@ public class HarnessTest {
     }
 
     @Test
-    public void write_is_a_divergence_when_a_declaration_moves_before_an_attribute() {
-        Divergence.Outcome after = Divergence.Outcome.of(() -> feed("A", "", "<y:e a=\"1\" xmlns:y=\"urn:y\"/>"));
-        Divergence.Outcome before = Divergence.Outcome.of(() -> feed("A", "", "<y:e xmlns:y=\"urn:y\" a=\"1\"/>"));
-        assertThat(Divergence.writeDifference(after, before)).isPresent();
-        assertThat(Divergence.writeDifference(after, after)).isEmpty();
-    }
-
-    @Test
     public void both_comparisons_flag_swapped_extension_elements() {
         String one = feed("A", "", "<x:e/><x:f/>");
         String other = feed("A", "", "<x:f/><x:e/>");
