@@ -180,6 +180,7 @@
                         <excludeArtifact>atom-jaxb-demo</excludeArtifact>
                         <excludeArtifact>atom-tests</excludeArtifact>
                         <excludeArtifact>atom-jaxb-benchmark</excludeArtifact>
+                        <excludeArtifact>atom-differential</excludeArtifact>
                     </excludeArtifacts>
                 </configuration>
             </plugin>
@@ -221,6 +222,7 @@
         <module>atom-model</module>
         <module>atom-jaxb</module>
         <module>atom-woodstox</module>
+        <module>atom-differential</module>
         <module>benchmark</module>
     </modules>
 
