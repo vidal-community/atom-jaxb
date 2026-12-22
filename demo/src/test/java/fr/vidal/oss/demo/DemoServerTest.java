@@ -98,6 +98,15 @@ public class DemoServerTest {
     }
 
     @Test
+    public void roundtrip_stax_reads_with_the_parser_of_the_jdk() throws Exception {
+        HttpResponse<String> response = send(HttpRequest.newBuilder(uri("/roundtrip-stax"))
+            .POST(HttpRequest.BodyPublishers.ofString("<feed")));
+
+        // The message starts with the class of the parser's exception
+        assertThat(response.body()).startsWith("javax.xml.stream.XMLStreamException: ParseError");
+    }
+
+    @Test
     public void malformed_xml_is_a_client_error() throws Exception {
         HttpResponse<String> response = send(HttpRequest.newBuilder(uri("/roundtrip"))
             .POST(HttpRequest.BodyPublishers.ofString("<feed")));
