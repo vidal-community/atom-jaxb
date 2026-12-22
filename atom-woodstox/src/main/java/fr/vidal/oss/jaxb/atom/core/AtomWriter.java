@@ -7,12 +7,15 @@ import static javax.xml.XMLConstants.XML_NS_URI;
 
 import com.ctc.wstx.io.WstxInputData;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import javax.xml.namespace.QName;
 import javax.xml.stream.XMLStreamException;
@@ -24,6 +27,8 @@ final class AtomWriter {
     private static final String ATOM_NAMESPACE_URI = "http://www.w3.org/2005/Atom";
     // JAXB writes an attribute namespace without prefix as prefix "null".
     private static final String NULL_PREFIX = "null";
+    private static final Comparator<Attribute> BY_QUALIFIED_NAME = Comparator.comparing(attribute ->
+        attribute.getNamespace() == null ? attribute.getName() : attribute.getNamespace().prefix() + ":" + attribute.getName());
 
     private final XMLStreamWriter writer;
     // Prefixes each open feed, entry or extension element uses or declares, the current one
@@ -80,6 +85,9 @@ final class AtomWriter {
 
     private void entry(Entry entry) throws XMLStreamException {
         atomStart("entry");
+        for (QName name : entry.getAdditionalAttributes().keySet()) {
+            declareAttributePrefix(name.getPrefix(), name.getNamespaceURI());
+        }
         for (Map.Entry<QName, String> attribute : entry.getAdditionalAttributes().entrySet()) {
             QName name = attribute.getKey();
             namespacedAttribute(name.getPrefix(), name.getNamespaceURI(), name.getLocalPart(), attribute.getValue());
@@ -130,9 +138,10 @@ final class AtomWriter {
 
     private void link(Link link) throws XMLStreamException {
         writer.writeStartElement(ATOM_NAMESPACE_URI, "link");
-        attribute("href", link.getHref());
+        // The order JAXB writes them in: clients may match the text.
         attribute("rel", link.getRel() == null ? null : link.getRel().name());
         attribute("type", link.getType());
+        attribute("href", link.getHref());
         attribute("title", link.getTitle());
         writer.writeEndElement();
     }
@@ -201,7 +210,14 @@ final class AtomWriter {
             Namespace namespace = attribute.getNamespace();
             attributes.put((namespace == null ? "" : namespace.uri()) + " " + attribute.getName(), attribute);
         }
-        for (Attribute attribute : attributes.values()) {
+        // That DOM also sorts them by qualified name.
+        List<Attribute> sorted = new ArrayList<>(attributes.values());
+        sorted.sort(BY_QUALIFIED_NAME);
+        // Before any attribute, as JAXB does on an OutputStream.
+        for (Attribute attribute : sorted) {
+            extensionDeclaration(attribute);
+        }
+        for (Attribute attribute : sorted) {
             extensionAttribute(attribute);
         }
         if (extensionElement instanceof SimpleElement) {
@@ -215,13 +231,23 @@ final class AtomWriter {
     private void extensionAttribute(Attribute attribute) throws XMLStreamException {
         Namespace namespace = attribute.getNamespace();
         String uri = namespace == null ? "" : namespace.uri();
+        boolean declaration = XMLNS_ATTRIBUTE_NS_URI.equals(uri) || uri.isEmpty() && XMLNS_ATTRIBUTE.equals(attribute.getName());
+        if (!declaration) {
+            namespacedAttribute(namespace == null ? null : namespace.prefix(), uri, attribute.getName(), attribute.getValue());
+        }
+    }
+
+    // What the attribute declares: itself when it is an xmlns one, the prefix it needs otherwise.
+    private void extensionDeclaration(Attribute attribute) throws XMLStreamException {
+        Namespace namespace = attribute.getNamespace();
+        String uri = namespace == null ? "" : namespace.uri();
         if (uri.isEmpty() && XMLNS_ATTRIBUTE.equals(attribute.getName())) {
             // As atom-jaxb does: a default namespace declaration, left out when the element has its own.
             if (!bindings.peek().containsKey("")) {
                 declare("", attribute.getValue());
             }
         } else if (!XMLNS_ATTRIBUTE_NS_URI.equals(uri)) {
-            namespacedAttribute(namespace == null ? null : namespace.prefix(), uri, attribute.getName(), attribute.getValue());
+            declareAttributePrefix(namespace == null ? null : namespace.prefix(), uri);
         } else if (XMLNS_ATTRIBUTE.equals(attribute.getName()) && (namespace.prefix() == null || namespace.prefix().isEmpty())) {
             declare("", attribute.getValue());
         } else if (XMLNS_ATTRIBUTE.equals(namespace.prefix())) {
@@ -244,11 +270,19 @@ final class AtomWriter {
             writer.writeAttribute(localName, value);
             return;
         }
-        // XML allows no other prefix for its own namespace, and JAXB writes this one whatever the model says.
-        String attributePrefix = XML_NS_URI.equals(uri) ? XML_NS_PREFIX
+        writer.writeAttribute(attributePrefix(prefix, uri), uri, localName, value);
+    }
+
+    private void declareAttributePrefix(String prefix, String uri) throws XMLStreamException {
+        if (!uri.isEmpty()) {
+            declare(attributePrefix(prefix, uri), uri);
+        }
+    }
+
+    // XML allows no other prefix for its own namespace, and JAXB writes this one whatever the model says.
+    private static String attributePrefix(String prefix, String uri) {
+        return XML_NS_URI.equals(uri) ? XML_NS_PREFIX
             : prefix == null || prefix.isEmpty() ? NULL_PREFIX : prefix;
-        declare(attributePrefix, uri);
-        writer.writeAttribute(attributePrefix, uri, localName, value);
     }
 
     // The builders do not check names and the writer copies them. XML 1.1 rules, the wider

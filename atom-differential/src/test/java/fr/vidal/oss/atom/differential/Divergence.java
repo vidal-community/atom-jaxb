@@ -1,8 +1,15 @@
 package fr.vidal.oss.atom.differential;
 
+import java.io.StringReader;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.Callable;
+import javax.xml.namespace.QName;
+import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLStreamConstants;
 import javax.xml.stream.XMLStreamException;
+import javax.xml.stream.XMLStreamReader;
 
 /** Where atom-jaxb and atom-woodstox disagree on a document: what they read, then what they write. */
 final class Divergence {
@@ -39,7 +46,7 @@ final class Divergence {
             .map(d -> "Read: beans differ\n" + d + "\n  jaxb: " + jaxb + "\n  woodstox: " + woodstox);
     }
 
-    /** Both writes: agreement when both throw, or Woodstox hits the prefix conflict; else read back and compared. */
+    /** Both writes: agreement when both throw, or Woodstox hits the prefix conflict; else read back and compared, attribute order included. */
     static Optional<String> writeDifference(Outcome writtenByJaxb, Outcome writtenByWoodstox) {
         if (writtenByJaxb.failure != null || writtenByWoodstox.failure != null) {
             if (writtenByJaxb.failure != null && writtenByWoodstox.failure != null) {
@@ -56,7 +63,33 @@ final class Divergence {
             return Optional.of("Write: documents read back differently\n" + difference.get()
                 + "\n  jaxb wrote:\n" + writtenByJaxb.value + "\n  woodstox wrote:\n" + writtenByWoodstox.value);
         }
+        List<String> jaxbAttributes = attributeNames((String) writtenByJaxb.value);
+        List<String> woodstoxAttributes = attributeNames((String) writtenByWoodstox.value);
+        if (!jaxbAttributes.equals(woodstoxAttributes)) {
+            return Optional.of("Write: attributes in another order\n  jaxb: " + jaxbAttributes + "\n  woodstox: " + woodstoxAttributes
+                + "\n  jaxb wrote:\n" + writtenByJaxb.value + "\n  woodstox wrote:\n" + writtenByWoodstox.value);
+        }
         return Optional.empty();
+    }
+
+    /** Each element followed by its attributes as written, xmlns declarations and prefixes left out. */
+    private static List<String> attributeNames(String xml) {
+        List<String> names = new ArrayList<>();
+        try {
+            XMLStreamReader reader = XMLInputFactory.newDefaultFactory().createXMLStreamReader(new StringReader(xml));
+            while (reader.hasNext()) {
+                if (reader.next() == XMLStreamConstants.START_ELEMENT) {
+                    names.add("<" + reader.getLocalName());
+                    for (int i = 0; i < reader.getAttributeCount(); i++) {
+                        names.add(new QName(reader.getAttributeNamespace(i), reader.getAttributeLocalName(i)).toString());
+                    }
+                }
+            }
+        } catch (XMLStreamException unreadable) {
+            // readBackDifference already reports a document only one side can read.
+            return List.of();
+        }
+        return names;
     }
 
     /** Empty when JAXB reads both written documents into the same beans, prefixes aside. */
