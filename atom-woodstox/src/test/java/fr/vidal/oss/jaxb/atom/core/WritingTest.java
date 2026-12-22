@@ -166,6 +166,17 @@ public class WritingTest {
     }
 
     @Test
+    public void closes_an_empty_extension_element_in_its_start_tag_as_jaxb_does() throws XMLStreamException {
+        Entry entry = Entry.builder().withId("").addExtensionElement(structuredElement("outer",
+                simpleElement("inner", "").withNamespace(A).addAttribute(Attribute.builder("k", "1").build()).build())
+            .withNamespace(A)
+            .build())
+            .buildUnchecked();
+
+        assertThat(write(entry)).contains("<id></id>").contains("<a:inner k=\"1\"/></a:outer>");
+    }
+
+    @Test
     public void skips_null_items_of_a_feed_and_an_entry_as_jaxb_does() throws XMLStreamException {
         Feed feed = Feed.builder().withId("f")
             .addLink(null).addContributor(null).addEntry(null)
